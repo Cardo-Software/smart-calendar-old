@@ -1,0 +1,32 @@
+<div class="busy-hours">
+  <table class="busy-hours__table">
+    <caption class="u-visually-hidden">
+      Reservas por día de la semana y hora de inicio
+    </caption>
+    <thead>
+      <tr>
+        <th class="busy-hours__corner" scope="col">
+          <span class="u-visually-hidden">Día</span>
+        </th>
+        @for (hour of hours(); track hour) {
+          <th class="busy-hours__hour" scope="col">{{ hour }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (row of rows(); track row.weekday) {
+        <tr>
+          <th class="busy-hours__day" scope="row">{{ row.short }}</th>
+          @for (cell of row.cells; track cell.hour) {
+            <td
+              class="busy-hours__cell busy-hours__cell--level-{{ cell.level }}"
+            >
+              <span class="u-visually-hidden">{{ cell.label }}</span>
+              <span aria-hidden="true">{{ cell.count || "" }}</span>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

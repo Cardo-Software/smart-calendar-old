@@ -1,0 +1,228 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <h1 class="text-brand-navy-500 text-lg font-semibold sm:text-xl">Mis citas</h1>
+    <p-button
+      label="Agendar cita"
+      icon="pi pi-plus"
+      (onClick)="bookingDialogVisible.set(true)"
+      styleClass="shrink-0"
+    />
+  </div>
+
+  <!-- El grupo se envuelve para poder deslizarse sin arrastrar consigo el
+       ancho de la página cuando los filtros no caben. -->
+  <div class="-mx-1 max-w-full overflow-x-auto px-1 py-1">
+    <p-selectbutton
+      [options]="scopeOptions"
+      optionLabel="label"
+      optionValue="value"
+      [ngModel]="scope()"
+      (ngModelChange)="onScopeChange($event)"
+    />
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-rows class="flex flex-col gap-3" [count]="4" />
+  } @else if (appointments().length === 0) {
+    <div class="neu-card rounded-2xl p-6 text-center text-sm text-brand-navy-300">
+      No tienes citas en este filtro.
+    </div>
+  } @else {
+    <div class="flex flex-col gap-3">
+      @for (appointment of appointments(); track appointment.id) {
+        <button
+          type="button"
+          class="neu-card neu-interactive flex items-center gap-3 rounded-2xl p-4 text-left"
+          (click)="openDetail(appointment)"
+        >
+          <span
+            class="bg-primary-50 text-primary-600 flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
+          >
+            <i class="pi pi-calendar text-base"></i>
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-brand-navy-500 truncate text-sm font-semibold">
+              {{ appointment.service.name }} · {{ appointment.barber.name }}
+            </p>
+            <p class="text-brand-navy-300 truncate text-xs">
+              {{ appointment.date }} · {{ appointment.startTime }} - {{ appointment.endTime }}
+            </p>
+          </div>
+          <div class="flex max-w-[7.5rem] shrink-0 flex-col items-end gap-1 text-right">
+            <p-tag
+              [value]="appointmentStatusLabel(appointment.status)"
+              [severity]="appointmentStatusSeverity(appointment.status)"
+            />
+            @if (canReview(appointment)) {
+              <span class="text-primary-600 flex items-center gap-1 text-xs font-medium">
+                <i class="pi pi-star"></i>
+                Deja tu reseña
+              </span>
+            }
+          </div>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<p-dialog
+  header="Agendar cita"
+  [(visible)]="bookingDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <app-booking-form
+    [requireClientPicker]="false"
+    [initialSelection]="pendingBookingDraft()"
+    (created)="onAppointmentCreated()"
+  />
+</p-dialog>
+
+<!-- Detalle de la cita: diálogo flotante en vez de una página aparte, para
+     que "volver" sea simplemente cerrarlo. -->
+<p-dialog
+  header="Detalle de la cita"
+  [visible]="selectedAppointment() !== null"
+  (visibleChange)="!$event && closeDetail()"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '26rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  @if (selectedAppointment(); as appointment) {
+    <div class="flex flex-col gap-4">
+      <p-tag
+        [value]="appointmentStatusLabel(appointment.status)"
+        [severity]="appointmentStatusSeverity(appointment.status)"
+        styleClass="self-start"
+      />
+
+      <dl class="border-surface-100 flex flex-col gap-3 border-t pt-4">
+        <div class="flex justify-between text-sm">
+          <dt class="text-brand-navy-300">Fecha</dt>
+          <dd class="text-brand-navy-500 font-medium">{{ appointment.date }}</dd>
+        </div>
+        <div class="flex justify-between text-sm">
+          <dt class="text-brand-navy-300">Hora</dt>
+          <dd class="text-brand-navy-500 font-medium">
+            {{ appointment.startTime }} - {{ appointment.endTime }}
+          </dd>
+        </div>
+        <div class="flex justify-between text-sm">
+          <dt class="text-brand-navy-300">Barbero</dt>
+          <dd class="text-brand-navy-500 font-medium">{{ appointment.barber.name }}</dd>
+        </div>
+        <div class="flex justify-between text-sm">
+          <dt class="text-brand-navy-300">Servicio</dt>
+          <dd class="text-brand-navy-500 font-medium">{{ appointment.service.name }}</dd>
+        </div>
+      </dl>
+
+      @if (canReview(appointment) || selectedStars() > 0) {
+        <div class="border-surface-100 flex flex-col items-center gap-2 border-t pt-4">
+          @if (selectedStars() > 0) {
+            <p class="text-brand-navy-500 text-sm font-medium">¡Gracias por tu opinión!</p>
+          } @else {
+            <p class="text-brand-navy-500 text-sm font-medium">¿Cómo estuvo tu corte?</p>
+            <div class="flex gap-1">
+              @for (star of [1, 2, 3, 4, 5]; track star) {
+                <button
+                  type="button"
+                  class="cursor-pointer border-none bg-transparent p-1 text-2xl text-amber-400"
+                  [attr.aria-label]="'Calificar con ' + star + ' estrellas'"
+                  (click)="rateAppointment(appointment, star)"
+                >
+                  <i class="pi pi-star"></i>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (appointment.status !== 'CANCELLED') {
+        <div class="border-surface-100 flex flex-col gap-2 border-t pt-4">
+          @if (appointment.status === 'PENDING') {
+            <p-button
+              label="Confirmar cita"
+              icon="pi pi-check"
+              severity="success"
+              (onClick)="confirmAppointment(appointment)"
+              styleClass="w-full"
+            />
+          }
+          <p-button
+            label="Reagendar"
+            icon="pi pi-calendar"
+            [text]="true"
+            (onClick)="openRescheduleDialog(appointment)"
+            styleClass="w-full"
+          />
+          <p-button
+            label="Cancelar cita"
+            icon="pi pi-times"
+            severity="danger"
+            [text]="true"
+            (onClick)="confirmCancel(appointment)"
+            styleClass="w-full"
+          />
+        </div>
+      }
+    </div>
+  }
+</p-dialog>
+
+<p-dialog
+  header="Reagendar cita"
+  [(visible)]="rescheduleDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '24rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="reschedule-date">Nueva fecha</label>
+      <p-datepicker
+        appendTo="body"
+        inputId="reschedule-date"
+        [minDate]="today"
+        [disabledDays]="rescheduleDisabledWeekdays()"
+        dateFormat="yy-mm-dd"
+        [ngModel]="rescheduleDate()"
+        (ngModelChange)="onRescheduleDateChange($event)"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="reschedule-time">Nueva hora</label>
+      <p-select
+        appendTo="body"
+        inputId="reschedule-time"
+        [options]="rescheduleSlots()"
+        placeholder="Elige una hora"
+        [disabled]="reschedulingLoading()"
+        [ngModel]="rescheduleTime()"
+        (ngModelChange)="rescheduleTime.set($event)"
+        styleClass="w-full"
+      />
+      @if (!reschedulingLoading() && rescheduleSlots().length === 0) {
+        <p class="text-muted-color text-sm">No hay horas disponibles ese día.</p>
+      }
+    </div>
+
+    <p-button
+      label="Confirmar cambio"
+      [disabled]="!rescheduleTime()"
+      (onClick)="submitReschedule()"
+      styleClass="w-full"
+    />
+  </div>
+</p-dialog>

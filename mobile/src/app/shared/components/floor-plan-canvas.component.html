@@ -1,0 +1,422 @@
+<div class="floor-plan">
+  <svg
+    #svg
+    class="floor-plan__svg"
+    [attr.viewBox]="viewBox()"
+    [style.min-width.px]="minWidth()"
+    role="group"
+    [attr.aria-label]="label()"
+  >
+    <defs>
+      <!-- Sombras: dan volumen a lo que se levanta del piso -->
+      <filter
+        [attr.id]="ids['shadow']"
+        x="-30%"
+        y="-30%"
+        width="160%"
+        height="170%"
+      >
+        <feDropShadow
+          class="floor-plan__shadow"
+          dx="0.04"
+          dy="0.08"
+          stdDeviation="0.07"
+          flood-opacity="0.38"
+        />
+      </filter>
+      <filter
+        [attr.id]="ids['soft']"
+        x="-40%"
+        y="-40%"
+        width="180%"
+        height="180%"
+      >
+        <feDropShadow
+          class="floor-plan__shadow"
+          dx="0"
+          dy="0.03"
+          stdDeviation="0.035"
+          flood-opacity="0.35"
+        />
+      </filter>
+
+      <!-- Duela: tablas de 15 cm en tonos distintos, uniones salteadas y veta -->
+      <pattern
+        [attr.id]="ids['planks']"
+        patternUnits="userSpaceOnUse"
+        width="6"
+        height="1.2"
+      >
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank"
+          width="6"
+          height="1.2"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank-2"
+          x="2.2"
+          width="1.8"
+          height="0.3"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank-3"
+          y="0.3"
+          width="0.9"
+          height="0.3"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank-4"
+          x="3.3"
+          y="0.3"
+          width="1.8"
+          height="0.3"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank-5"
+          y="0.6"
+          width="1.7"
+          height="0.3"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank-6"
+          x="4.6"
+          y="0.6"
+          width="1.4"
+          height="0.3"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--plank-7"
+          x="3"
+          y="0.9"
+          width="2.4"
+          height="0.3"
+        />
+        <path
+          class="floor-plan__ink floor-plan__ink--plank-grain"
+          stroke-width="0.012"
+          d="M0 0.11C1.5 0.09 3 0.14 6 0.11M0.4 0.2C1.2 0.22 1.8 0.18 2.1 0.2M0 0.43C1.8 0.46 3.5 0.4 6 0.43M3.6 0.52C4.2 0.5 4.7 0.54 5 0.52M0 0.74C2 0.71 3.8 0.77 6 0.74M0 1.04C1.4 1.07 3.6 1.01 6 1.04M1 1.13C1.6 1.11 2.2 1.15 2.7 1.13"
+        />
+        <path
+          class="floor-plan__ink floor-plan__ink--plank-seam"
+          stroke-width="0.012"
+          d="M0 0.3H6M0 0.6H6M0 0.9H6M0 1.2H6M2.2 0V0.3M4 0V0.3M0.9 0.3V0.6M3.3 0.3V0.6M5.1 0.3V0.6M1.7 0.6V0.9M4.6 0.6V0.9M3 0.9V1.2M5.4 0.9V1.2"
+        />
+      </pattern>
+
+      <!-- Veta de la madera de las mesas -->
+      <pattern
+        [attr.id]="ids['grain']"
+        patternUnits="userSpaceOnUse"
+        width="1.2"
+        height="0.3"
+      >
+        <path
+          class="floor-plan__ink floor-plan__ink--wood-grain"
+          stroke-width="0.016"
+          d="M0 0.07C0.3 0.03 0.7 0.11 1.2 0.07M0 0.2C0.4 0.24 0.8 0.17 1.2 0.2M0.2 0.14C0.35 0.12 0.5 0.16 0.62 0.14"
+        />
+      </pattern>
+      <!-- Veta clara sobre madera oscura (barra) -->
+      <pattern
+        [attr.id]="ids['grain-light']"
+        patternUnits="userSpaceOnUse"
+        width="1.6"
+        height="0.3"
+      >
+        <path
+          class="floor-plan__ink floor-plan__ink--wood-grain-light"
+          stroke-width="0.022"
+          d="M0 0.08C0.4 0.03 0.9 0.13 1.6 0.08M0 0.22C0.5 0.27 1 0.17 1.6 0.22"
+        />
+      </pattern>
+      <!-- Achurado de muro -->
+      <pattern
+        [attr.id]="ids['hatch']"
+        patternUnits="userSpaceOnUse"
+        width="0.22"
+        height="0.22"
+        patternTransform="rotate(45)"
+      >
+        <path
+          class="floor-plan__ink floor-plan__ink--hatch"
+          stroke-width="0.05"
+          d="M0 0V0.22"
+        />
+      </pattern>
+      <!-- Azulejo de cocina en damero, con junta -->
+      <pattern
+        [attr.id]="ids['tiles']"
+        patternUnits="userSpaceOnUse"
+        width="1"
+        height="1"
+      >
+        <rect
+          class="floor-plan__paint floor-plan__paint--tile-light"
+          width="1"
+          height="1"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--tile-dark"
+          width="0.5"
+          height="0.5"
+        />
+        <rect
+          class="floor-plan__paint floor-plan__paint--tile-dark"
+          x="0.5"
+          y="0.5"
+          width="0.5"
+          height="0.5"
+        />
+        <path
+          class="floor-plan__ink floor-plan__ink--tile-joint"
+          stroke-width="0.016"
+          d="M0 0H1M0 0.5H1M0 0V1M0.5 0V1"
+        />
+      </pattern>
+      <!-- Azulejo chico de baño -->
+      <pattern
+        [attr.id]="ids['small-tiles']"
+        patternUnits="userSpaceOnUse"
+        width="0.34"
+        height="0.34"
+      >
+        <rect
+          class="floor-plan__paint floor-plan__paint--small-tile"
+          width="0.34"
+          height="0.34"
+        />
+        <path
+          class="floor-plan__ink floor-plan__ink--small-tile-joint"
+          stroke-width="0.014"
+          d="M0 0H0.34M0 0V0.34"
+        />
+      </pattern>
+
+      <!-- Materiales -->
+      @for (gradient of gradients; track gradient.name) {
+        @if (gradient.radial; as at) {
+          <radialGradient
+            [attr.id]="ids[gradient.name]"
+            [attr.cx]="at.cx"
+            [attr.cy]="at.cy"
+            [attr.r]="at.r"
+          >
+            @for (stop of gradient.stops; track $index) {
+              <stop
+                [class]="'floor-plan__paint floor-plan__paint--' + stop[1]"
+                [attr.offset]="stop[0]"
+                [attr.stop-opacity]="stop[2] ?? null"
+              />
+            }
+          </radialGradient>
+        } @else if (gradient.linear; as at) {
+          <linearGradient
+            [attr.id]="ids[gradient.name]"
+            [attr.x1]="at.x1"
+            [attr.y1]="at.y1"
+            [attr.x2]="at.x2"
+            [attr.y2]="at.y2"
+          >
+            @for (stop of gradient.stops; track $index) {
+              <stop
+                [class]="'floor-plan__paint floor-plan__paint--' + stop[1]"
+                [attr.offset]="stop[0]"
+                [attr.stop-opacity]="stop[2] ?? null"
+              />
+            }
+          </linearGradient>
+        }
+      }
+    </defs>
+
+    <!-- Piso de duela, con muro perimetral -->
+    <rect
+      class="floor-plan__room"
+      x="0"
+      y="0"
+      [attr.width]="cols()"
+      [attr.height]="rows()"
+      rx="0.12"
+    />
+    <rect
+      class="floor-plan__overlay"
+      x="0.07"
+      y="0.07"
+      [attr.width]="cols() - 0.14"
+      [attr.height]="rows() - 0.14"
+      [attr.fill]="paint['planks']"
+    />
+    <path class="floor-plan__grid" [attr.d]="grid()" />
+
+    @for (element of drawnElements(); track $index) {
+      <g class="floor-plan__overlay" aria-hidden="true">
+        <rect
+          [class]="
+            'floor-plan__element floor-plan__element--' +
+            element.kind.toLowerCase()
+          "
+          [attr.x]="element.box.x"
+          [attr.y]="element.box.y"
+          [attr.width]="element.box.w"
+          [attr.height]="element.box.h"
+          [attr.rx]="element.line ? 0.04 : 0.1"
+          [attr.fill]="element.fill"
+          [attr.filter]="element.shadow"
+        />
+        @if (element.texture) {
+          <rect
+            [attr.x]="element.box.x"
+            [attr.y]="element.box.y"
+            [attr.width]="element.box.w"
+            [attr.height]="element.box.h"
+            [attr.rx]="element.line ? 0.04 : 0.1"
+            [attr.fill]="element.texture"
+          />
+        }
+        @if (element.decor.parts.length) {
+          <g [attr.transform]="element.decor.frame">
+            @for (part of element.decor.parts; track $index) {
+              <path
+                [class]="'floor-plan__decor floor-plan__decor--' + part.part"
+                [attr.d]="part.d"
+                [attr.fill]="part.fill"
+                [attr.filter]="part.filter"
+              />
+            }
+          </g>
+        }
+        @if (element.text) {
+          <text
+            class="floor-plan__element-text"
+            [class.floor-plan__element-text--on-dark]="element.onDark"
+            [attr.x]="element.cx"
+            [attr.y]="element.cy"
+            text-anchor="middle"
+            dominant-baseline="central"
+            [attr.transform]="
+              element.vertical
+                ? 'rotate(90 ' + element.cx + ' ' + element.cy + ')'
+                : null
+            "
+          >
+            {{ element.text }}
+          </text>
+        }
+      </g>
+    }
+
+    @for (table of drawnTables(); track table.id) {
+      <g
+        class="floor-plan__table"
+        [class.floor-plan__table--free]="table.tone === 'free'"
+        [class.floor-plan__table--chosen]="table.tone === 'chosen'"
+        [class.floor-plan__table--busy]="table.tone === 'busy'"
+        [class.floor-plan__table--small]="table.tone === 'small'"
+        [class.floor-plan__table--interactive]="table.interactive"
+        [attr.role]="table.interactive ? 'button' : 'img'"
+        [attr.tabindex]="table.interactive ? 0 : null"
+        [attr.aria-label]="table.ariaLabel"
+        [attr.aria-pressed]="table.interactive ? table.tone === 'chosen' : null"
+        (click)="pick(table)"
+        (keydown.enter)="pickByKey($event, table)"
+        (keydown.space)="pickByKey($event, table)"
+      >
+        <!-- Su lugar en el piso: recibe el toque y marca libre o elegida -->
+        <path class="floor-plan__spot" [attr.d]="table.spot" />
+
+        @for (chair of table.chairs; track $index) {
+          <g
+            class="floor-plan__overlay"
+            [attr.transform]="chair.transform"
+            [attr.filter]="paint['soft']"
+          >
+            <rect
+              class="floor-plan__seat"
+              [attr.x]="chair.x"
+              [attr.y]="chair.y"
+              [attr.width]="chair.w"
+              [attr.height]="chair.h"
+              rx="0.07"
+              [attr.fill]="
+                table.tone === 'chosen'
+                  ? paint['cushion-brand']
+                  : paint['cushion']
+              "
+            />
+            <rect
+              [attr.x]="chair.back.x"
+              [attr.y]="chair.back.y"
+              [attr.width]="chair.back.w"
+              [attr.height]="chair.back.h"
+              rx="0.035"
+              [attr.fill]="paint['chair-wood']"
+            />
+          </g>
+        }
+
+        <path
+          class="floor-plan__top"
+          [attr.d]="table.top"
+          [attr.fill]="paint['wood-top']"
+          [attr.filter]="paint['shadow']"
+        />
+        <path
+          class="floor-plan__overlay"
+          [attr.d]="table.top"
+          [attr.fill]="paint['grain']"
+        />
+        @if (table.tone === "chosen") {
+          <path
+            class="floor-plan__cloth"
+            [attr.d]="table.cloth"
+            [attr.fill]="paint['cloth']"
+          />
+        }
+        @if (table.settings; as settings) {
+          <g class="floor-plan__overlay">
+            <path
+              class="floor-plan__plate"
+              [attr.d]="settings.plates"
+              [attr.fill]="paint['porcelain']"
+              [attr.filter]="paint['soft']"
+            />
+            <path class="floor-plan__rim" [attr.d]="settings.rims" />
+            <path class="floor-plan__cutlery" [attr.d]="settings.cutlery" />
+            <path class="floor-plan__glass" [attr.d]="settings.glasses" />
+          </g>
+        }
+
+        <rect
+          class="floor-plan__pill"
+          [attr.x]="table.pill.x"
+          [attr.y]="table.pill.y"
+          [attr.width]="table.pill.w"
+          [attr.height]="table.pill.h"
+          [attr.rx]="table.pill.h / 2"
+        />
+        <text
+          class="floor-plan__name"
+          [attr.x]="table.cx"
+          [attr.y]="table.nameY"
+          text-anchor="middle"
+          dominant-baseline="central"
+          aria-hidden="true"
+        >
+          {{ table.text }}
+        </text>
+        @if (table.showCapacity) {
+          <text
+            class="floor-plan__capacity"
+            [attr.x]="table.cx"
+            [attr.y]="table.capY"
+            text-anchor="middle"
+            dominant-baseline="central"
+            aria-hidden="true"
+          >
+            {{ table.capacity }} pers.
+          </text>
+        }
+      </g>
+    }
+  </svg>
+</div>

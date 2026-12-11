@@ -1,0 +1,74 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Una fila de la lista agrupada del día: la tarjeta la pone la lista.
+.agenda-card {
+  @include row($spacing-md);
+  @include grouped-row;
+  @include tappable;
+
+  cursor: pointer;
+
+  // Una cita cancelada no se quita del día —el mostrador quiere verla— pero
+  // deja de competir por la atención con las que siguen en pie.
+  &--cancelled {
+    opacity: 0.6;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  // La hora es lo primero que busca el mostrador en una lista de citas: va
+  // en su propia columna, a la izquierda, como en el Calendario de iOS. La
+  // raya del color del giro la separa del resto de la fila.
+  &__time {
+    @include stack(0);
+
+    flex: none;
+    align-self: stretch;
+    justify-content: center;
+    width: 52px;
+    padding-right: $spacing-sm;
+    border-right: 3px solid $color-action-primary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__start {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__end {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__body {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__client {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__service {
+    @include truncate;
+
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__status {
+    flex: none;
+    align-self: flex-start;
+  }
+}

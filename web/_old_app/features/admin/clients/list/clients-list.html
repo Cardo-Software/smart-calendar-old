@@ -1,0 +1,89 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-brand-navy-500 text-lg font-semibold sm:text-xl">Clientes</h1>
+    <p-button
+      label="Nuevo cliente"
+      icon="pi pi-plus"
+      (onClick)="openCreateDialog()"
+      styleClass="shrink-0"
+    />
+  </div>
+
+  <div class="relative mx-auto w-full max-w-sm">
+    <i class="pi pi-search text-brand-navy-200 pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-sm"></i>
+    <input
+      type="text"
+      pInputText
+      placeholder="Buscar por nombre o teléfono…"
+      class="w-full pl-9"
+      [value]="searchTerm()"
+      (input)="onSearchInput($any($event.target).value)"
+    />
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-rows class="list-grid" [count]="6" />
+  } @else if (clients().length === 0) {
+    <div class="neu-card rounded-2xl p-6 text-center text-sm text-brand-navy-300">
+      No se encontraron clientes.
+    </div>
+  } @else {
+    <div class="list-grid">
+      @for (client of clients(); track client.id) {
+        <button
+          type="button"
+          class="neu-card neu-interactive flex cursor-pointer items-center gap-3 rounded-2xl p-4 text-left"
+          (click)="openDetail(client)"
+        >
+          <span
+            class="bg-primary-500 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+          >
+            {{ initials(client.name) }}
+          </span>
+          <div class="min-w-0 flex-1">
+            <p class="text-brand-navy-500 truncate text-sm font-semibold">{{ client.name }}</p>
+            <p class="text-brand-navy-300 truncate text-xs">{{ client.phone }}</p>
+          </div>
+          <i class="pi pi-chevron-right text-brand-navy-200 shrink-0 text-xs"></i>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<p-dialog
+  header="Nuevo cliente"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="client-name">Nombre</label>
+      <input id="client-name" type="text" pInputText formControlName="name" class="w-full" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="client-phone">Teléfono</label>
+      <input
+        id="client-phone"
+        type="tel"
+        pInputText
+        formControlName="phone"
+        placeholder="5551234567"
+        class="w-full"
+      />
+    </div>
+
+    <p-button
+      type="submit"
+      label="Crear"
+      [loading]="submitting()"
+      [disabled]="form.invalid"
+      styleClass="w-full"
+    />
+  </form>
+</p-dialog>

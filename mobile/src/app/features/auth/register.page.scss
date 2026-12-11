@@ -1,0 +1,42 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// La tarjeta, la marca y los campos son los mismos que en el login.
+@use './auth';
+
+.register-phone {
+  @include stack($spacing-xs);
+
+  &__label {
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__row {
+    @include row($spacing-sm);
+
+    align-items: stretch;
+  }
+
+  // La lada ocupa lo justo para su bandera y su prefijo; el número se queda
+  // con el resto, que es donde hace falta el ancho.
+  &__code {
+    flex: none;
+    width: 108px;
+  }
+
+  &__number {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__select {
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    min-height: $touch-target-min;
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+  }
+}

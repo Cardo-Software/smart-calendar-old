@@ -1,0 +1,84 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        [attr.aria-label]="'Volver a ' + vertical().resourceMany.toLowerCase()"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ barber()?.name || vertical().resourceOne }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="portfolio-page__content page-content">
+  <div class="portfolio-page">
+    @if (isLoading()) {
+      <app-skeleton [count]="3" />
+    } @else if (errorMessage(); as message) {
+      <ion-note class="portfolio-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    } @else if (barber(); as barber) {
+      <section class="portfolio-profile">
+        @if (barber.photo; as photo) {
+          <img class="portfolio-profile__photo" [src]="photo" alt="" />
+        } @else {
+          <span class="portfolio-profile__photo portfolio-profile__photo--empty">
+            {{ initial(barber.name) }}
+          </span>
+        }
+
+        <h1 class="portfolio-profile__name">{{ barber.name }}</h1>
+        <p class="portfolio-profile__specialty">
+          <ion-icon [name]="vertical().icon" aria-hidden="true" />
+          {{ specialty() }}
+        </p>
+
+        <ion-button
+          class="portfolio-profile__cta"
+          expand="block"
+          (click)="bookWithBarber()"
+        >
+          <ion-icon slot="start" name="calendar-outline" aria-hidden="true" />
+          Agendar cita
+        </ion-button>
+      </section>
+
+      <section class="portfolio-work">
+        <h2 class="portfolio-work__title">Su trabajo</h2>
+
+        @if (items().length === 0) {
+          <p class="portfolio-work__empty">
+            Todavía no hay fotos de su trabajo.
+          </p>
+        } @else {
+          <ul class="portfolio-work__list">
+            @for (item of items(); track item.id) {
+              <li class="portfolio-item">
+                <figure class="portfolio-item__side">
+                  <img
+                    class="portfolio-item__photo"
+                    [src]="item.beforePhoto"
+                    alt="Antes del corte"
+                  />
+                  <figcaption class="portfolio-item__caption">Antes</figcaption>
+                </figure>
+                <figure class="portfolio-item__side">
+                  <img
+                    class="portfolio-item__photo"
+                    [src]="item.afterPhoto"
+                    alt="Después del corte"
+                  />
+                  <figcaption class="portfolio-item__caption">Después</figcaption>
+                </figure>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+</ion-content>

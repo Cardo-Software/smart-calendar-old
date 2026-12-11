@@ -1,0 +1,406 @@
+// Mixins compartidos. Sólo lo que se repite de verdad: un mixin que se usa
+// una vez es una línea de más, no una abstracción.
+
+@use 'tokens' as *;
+
+/// Media query hacia arriba (mobile-first). `@include from($bp-md) { … }`
+@mixin from($breakpoint) {
+  @media (min-width: $breakpoint) {
+    @content;
+  }
+}
+
+/// Media query hacia abajo. Sólo para el teléfono más estrecho, donde una
+/// fila de tres controles deja de caber y hay que apilarla.
+@mixin until($breakpoint) {
+  @media (max-width: $breakpoint) {
+    @content;
+  }
+}
+
+/// Una línea, con puntos suspensivos si no cabe.
+@mixin truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Varias líneas, cortadas en la enésima.
+@mixin line-clamp($lines: 2) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: $lines;
+  overflow: hidden;
+}
+
+/// Columna con separación uniforme entre hijos.
+@mixin stack($gap: $spacing-md) {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+}
+
+/// Fila con separación uniforme y centrado vertical.
+@mixin row($gap: $spacing-sm) {
+  display: flex;
+  align-items: center;
+  gap: $gap;
+}
+
+// --- Material -------------------------------------------------------------
+//
+// El de iOS, limpio: tarjetas blancas y planas sobre el gris agrupado, filas
+// de una lista dentro de una sola tarjeta con una línea de un pelo entre
+// ellas, y el color del giro sólo en lo que se toca.
+//
+// Los componentes eligen una de estas piezas; no escriben sombras ni fondos
+// sueltos.
+
+/// Una tarjeta: un bloque de la pantalla —una ficha, un formulario, un
+/// resumen—. Plana: sobre el gris agrupado, el blanco ya la despega.
+@mixin card {
+  background: $color-surface-card;
+  border-radius: $radius-lg;
+}
+
+/// Una lista agrupada de iOS: las filas comparten una sola tarjeta en vez de
+/// ser una tarjeta cada una. Va en el `<ul>`; cada `<li>` lleva
+/// `grouped-item` y lo que ocupa la fila —el botón, si se toca—,
+/// `grouped-row`. El relleno de los lados es el de las filas, así que la línea
+/// entre dos de ellas empieza y acaba donde el texto, como en los Ajustes del
+/// iPhone.
+@mixin grouped-list {
+  @include card;
+
+  display: flex;
+  flex-direction: column;
+  padding: 0 $spacing-md;
+  margin: 0;
+  list-style: none;
+}
+
+/// El `<li>` de una lista agrupada: la línea de un pelo la pone él, encima de
+/// cada fila menos la primera. Va en el elemento de la lista y no en la fila
+/// para que valga también cuando la fila es un componente, que no ve a sus
+/// hermanos.
+@mixin grouped-item {
+  & + & {
+    border-top: 1px solid $color-separator;
+  }
+}
+
+/// Lo que ocupa una fila de una lista agrupada: sin fondo ni borde propios, a
+/// lo ancho de la tarjeta y con el alto de un dedo.
+@mixin grouped-row {
+  width: 100%;
+  min-height: $touch-target-min;
+  padding: $spacing-sm + $spacing-xs 0;
+  background: none;
+  border: none;
+  border-radius: 0;
+  text-align: left;
+}
+
+/// El segmento de iOS —«Próximas · Pasadas · Todas»—: un relleno gris con
+/// una píldora encima para lo elegido. Ionic ya lo dibuja así en modo iOS;
+/// aquí sólo se le dan los grises del tema, porque la píldora de Ionic en
+/// oscuro no se distingue del relleno. Va en el `ion-segment`; cada botón
+/// lleva `segment-option`.
+@mixin segment {
+  --background: #{$color-fill};
+}
+
+/// Un botón del segmento. Lo elegido va en la tinta fuerte y no en el color
+/// del giro: la píldora ya lo marca, y así el color se queda para lo que se
+/// toca para seguir.
+@mixin segment-option {
+  --color: #{$color-text-secondary};
+  --color-checked: #{$color-text-primary};
+  --indicator-color: #{$color-indicator};
+
+  min-height: 36px;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-medium;
+  text-transform: none;
+}
+
+/// La caja de un campo de formulario —`ion-input`, `ion-select`,
+/// `ion-textarea`— con su etiqueta encima. Blanca sobre el gris del fondo,
+/// como una fila de los Ajustes del iPhone. Dentro de una tarjeta blanca, en
+/// cambio, el campo es un `well`.
+@mixin field {
+  padding: $spacing-2xs $spacing-sm;
+  background: $color-surface-card;
+  border-radius: $radius-md;
+}
+
+/// El buscador de iOS (`ion-searchbar`), en blanco: va sobre el gris del
+/// fondo, donde el relleno gris de Ionic apenas se distingue.
+@mixin search-field {
+  --background: #{$color-surface-card};
+  --box-shadow: none;
+  --color: #{$color-text-primary};
+  --placeholder-color: #{$color-text-muted};
+  --border-radius: #{$radius-md};
+
+  padding: 0;
+}
+
+/// Control en reposo: chips, botones redondos, píldoras. Lleva borde y no
+/// sombra —en una rejilla de horas, una sombra por pieza es ruido—.
+@mixin raised {
+  background: $color-surface-card;
+  border: 1px solid $color-separator;
+  border-radius: $radius-md;
+}
+
+/// El mismo control, elegido: se llena del color del giro. Es la pieza que
+/// marca dónde está el dedo del usuario en una rejilla.
+@mixin selected {
+  background: $color-action-primary;
+  border-color: transparent;
+  color: $color-text-on-action;
+}
+
+/// Hueco donde vive otro contenido: campos de formulario, imágenes, huecos de
+/// carga. El gris translúcido del sistema, sin borde.
+@mixin well {
+  background: $color-fill;
+}
+
+/// La columna de la app dentro de una pantalla ancha. Se aplica al
+/// `ion-content` —y a la cabecera, para que el botón de volver no se quede a
+/// un palmo del texto— repartiendo el sobrante como margen a los dos lados.
+/// Por debajo del tope el `max()` da cero y no cambia nada: el teléfono
+/// conserva su propio relleno.
+@mixin page-column($gutter: 0px) {
+  --padding-start: max(#{$gutter}, calc((100% - #{$width-page-max}) / 2));
+  --padding-end: max(#{$gutter}, calc((100% - #{$width-page-max}) / 2));
+}
+
+/// Vidrio: la barra que flota sobre el contenido. En vez de taparlo lo deja
+/// pasar desenfocado, que es de lo que están hechas las barras de iOS. Se usa
+/// en las barras de Ionic, que pintan su fondo con `--background`; el
+/// desenfoque, en cambio, va sobre el elemento.
+///
+/// Para que el material se note, lo de debajo tiene que pasar por detrás: de
+/// eso se encarga `.page-content` en el contenido de la página.
+///
+/// Sin `backdrop-filter` no hay vidrio posible, y una barra translúcida sin
+/// desenfoque deja leer el texto que pasa por debajo: ahí se vuelve al blanco
+/// macizo de la tarjeta.
+@mixin glass {
+  --background: #{$color-surface-card};
+
+  // Las dos condiciones a propósito: Safari no soltó el prefijo hasta la 18
+  // y la app soporta iOS 16.1, donde preguntar sólo por la propiedad sin
+  // prefijo daría que no y dejaría sin vidrio a media flota de iPhones.
+  @supports (backdrop-filter: blur(0)) or (-webkit-backdrop-filter: blur(0)) {
+    --background: #{$color-glass};
+
+    backdrop-filter: $blur-glass;
+  }
+}
+
+/// Línea de un pelo entre dos filas de la misma tarjeta.
+@mixin hairline {
+  border-bottom: 1px solid $color-separator;
+}
+
+/// Lo pulsable se apaga al tocarlo, que es como responde iOS: sin bordes ni
+/// relieve, la opacidad es la señal de que algo acepta el dedo.
+@mixin tappable {
+  transition: opacity $duration-fast ease;
+
+  &:active {
+    opacity: 0.55;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+
+/// Lo que llega a la pantalla —el contenido que sustituye al esqueleto, una
+/// fila nueva de una lista— sube un poco mientras aparece. Corre al crearse el
+/// elemento, así que una lista que se refresca sólo anima lo que no estaba.
+/// Los fotogramas (`app-enter`, `app-leave`, `app-pop`, `app-pulse`) viven en global.scss.
+@mixin enter($delay: 0ms) {
+  animation: app-enter $duration-normal $easing-enter $delay both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/// `enter` para la fila de una lista: las cinco primeras entran una tras otra
+/// y de ahí en adelante ya no esperan más.
+@mixin enter-staggered {
+  @include enter;
+
+  @for $index from 2 through 6 {
+    &:nth-child(#{$index}) {
+      animation-delay: $stagger-step * ($index - 1);
+    }
+  }
+}
+
+/// Lo que se va, con `animate.leave`: Angular espera a que acabe para quitarlo.
+@mixin leave {
+  animation: app-leave $duration-fast $easing-exit both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/// Algo que espera la respuesta del servidor —el sobre mientras se valida un
+/// código—: late suave, sin moverse de su sitio, hasta que llega.
+@mixin pulse {
+  animation: app-pulse ($duration-slow * 2) $easing-enter infinite alternate;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/// El sello de una confirmación: crece con un pequeño rebote.
+@mixin pop {
+  animation: app-pop $duration-slow $easing-enter $duration-fast both;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+/// Lo pulsable que mide menos que un dedo —un enlace dentro de una frase,
+/// «Regístrate», «Inicia sesión»— sin cambiar cómo se ve: una capa invisible
+/// lo estira hasta `$touch-target-min` de alto, centrada sobre el texto. El
+/// texto no se mueve de su sitio y el anillo de foco sigue abrazándolo a él.
+@mixin touch-area {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 0;
+    height: $touch-target-min;
+    transform: translateY(-50%);
+  }
+}
+
+/// Aviso de que algo falló: un recuadro teñido de rojo, para que no se lea
+/// como un texto más de la pantalla. Va en el `ion-note` con `role="alert"`.
+///
+/// El tinte se pinta sobre el blanco de la tarjeta y no sobre lo que haya
+/// detrás: así el rojo del texto pasa del 4.5:1 en los dos modos, igual sobre
+/// el fondo de la página que dentro de una hoja.
+@mixin danger-notice {
+  $tint: rgb(#{$color-danger-rgb} / 8%);
+
+  display: block;
+  padding: $spacing-sm $spacing-md;
+  background: linear-gradient($tint, $tint), $color-surface-card;
+  border-radius: $radius-md;
+  color: $color-danger;
+  font-size: $font-size-sm;
+  line-height: $line-height-md;
+}
+
+/// Pieza de color macizo —un avatar, un icono de acción, el total del día—:
+/// el color del giro pleno con la tinta blanca encima.
+@mixin accent-fill {
+  background: $color-action-primary;
+  color: $color-text-on-action;
+}
+
+/// El botón que cierra una pantalla —agendar, reservar, guardar—. Ancho
+/// completo y en el color pleno del giro: es lo único de ese color en la
+/// pantalla, así que no hay dos en la misma vista. El color al pulsarlo lo
+/// pone Ionic, que es el del primario oscurecido.
+@mixin cta {
+  --background: #{$color-action-primary};
+  --border-radius: #{$radius-md};
+  --box-shadow: none;
+  --color: #{$color-text-on-action};
+
+  min-height: 50px;
+  font-size: $font-size-md;
+  font-weight: $font-weight-semibold;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+/// El título grande de iOS, cuando no lo puede poner la cabecera —la portada
+/// de un negocio, que no lleva barra—. Las pantallas con cabecera usan el de
+/// Ionic (`ion-title size="large"` dentro de un `ion-header collapse="condense"`),
+/// que además se encoge en la barra al desplazar.
+@mixin large-title {
+  margin: 0;
+  color: $color-text-primary;
+  font-size: $font-size-2xl;
+  font-weight: $font-weight-bold;
+  letter-spacing: $letter-spacing-title;
+  line-height: $line-height-sm;
+}
+
+/// El rótulo que va encima de una lista agrupada —«Próxima cita», «Ocupación
+/// de hoy»—: pequeño y gris, alineado con el texto de las filas de dentro.
+@mixin section-label {
+  margin: 0 0 $spacing-xs;
+  padding: 0 $spacing-md;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  font-weight: $font-weight-regular;
+}
+
+/// Cuadrito con un icono dentro, del tamaño de un dedo: lo que encabeza una
+/// fila de lista o acompaña a un dato.
+@mixin icon-tile($size: 40px) {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: $size;
+  height: $size;
+  background: $color-surface-tint;
+  border-radius: $radius-md;
+  color: $color-action-primary;
+}
+
+/// Foco visible de marca. Se reemplaza el anillo del sistema, nunca se quita.
+@mixin focus-ring {
+  outline: 2px solid $color-action-primary;
+  outline-offset: 2px;
+}
+
+/// El cursor de texto de un campo. Ionic lo pinta con uno de tres colores —el
+/// de foco mientras el control está intacto, y el de válido o el de error en
+/// cuanto se toca—, así que hay que decir los tres o el cursor cambia de color
+/// solo mientras se escribe. Ningún campo de la app lleva `fill`, de modo que
+/// Ionic no dibuja raya de foco y estas variables sólo deciden si se ve el
+/// cursor y de qué color: en transparente el campo parece no aceptar el dedo, y
+/// en verde o rojo opina de lo escrito, que es algo que estas pantallas cuentan
+/// debajo del campo, no en el cursor.
+@mixin text-caret {
+  --highlight-color-focused: #{$color-action-primary};
+  --highlight-color-valid: #{$color-action-primary};
+  --highlight-color-invalid: #{$color-action-primary};
+}
+
+/// Un campo con su etiqueta apilada encima. Ionic deja la línea del valor
+/// demasiado baja respecto a la etiqueta; `.field-label` (global.scss) la sube
+/// 3px quitándole aire a la etiqueta, y aquí se le devuelven esos 3px por
+/// debajo para que el campo conserve su alto. Las dos piezas van juntas.
+///
+/// Sólo si el campo lleva etiqueta: la misma clase la usa también algún campo
+/// sin ella —el número junto a la lada—, y ahí esos 3px lo descentrarían.
+@mixin labelled-field {
+  &:has(.field-label[slot='label']) {
+    --padding-bottom: 3px;
+  }
+}

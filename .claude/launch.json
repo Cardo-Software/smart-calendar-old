@@ -1,0 +1,44 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start:dev", "--prefix", "api"],
+      "port": 3000
+    },
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "start", "--prefix", "web", "--", "--host", "0.0.0.0"],
+      "port": 4200
+    },
+    {
+      "name": "web-prod-api",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": [
+        "run", "ng", "--prefix", "web", "--",
+        "serve", "--configuration", "production", "--proxy-config", "proxy.prod.conf.json", "--port", "4400"
+      ],
+      "port": 4400
+    },
+    {
+      "name": "web-4401",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "ng", "--prefix", "web", "--", "serve", "--port", "4401"],
+      "port": 4401
+    },
+    {
+      "name": "plan-tester",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["C:/Users/migue/AppData/Local/Temp/claude/1c467ca0790ebf4f/ec8717a1-f6c4-42bf-a626-ccc3c879d7ab/scratchpad/floor-plan-tester/server.mjs"],
+      "port": 4500
+    },
+    {
+      "name": "mobile",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "serve:architect", "--prefix", "mobile"],
+      "port": 4300
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.slot-picker {
+  @include stack($spacing-sm);
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-medium;
+  }
+
+  &__loading {
+    margin: 0;
+  }
+
+  // Las horas entran una tras otra cuando llegan en lugar del esqueleto.
+  &__cell {
+    @include enter-staggered;
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax($width-slot-min, 1fr));
+    gap: $spacing-sm;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  &__slot {
+    width: 100%;
+    min-height: $touch-target-min;
+    border: none;
+    border-radius: $radius-md;
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+    font-variant-numeric: tabular-nums;
+
+    @include raised;
+    @include tappable;
+
+    // La hora elegida se llena de color y se levanta sobre las demás: en una
+    // rejilla de horas iguales, es lo único que dice dónde está el dedo.
+    &--selected {
+      @include selected;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    // Mientras se reserva una, las demás se apagan pero siguen leyéndose.
+    &:disabled:not(.slot-picker__slot--selected) {
+      cursor: default;
+      opacity: 0.4;
+    }
+  }
+
+  // El indicador de espera ocupa el sitio del texto sin cambiar el alto.
+  &__spinner {
+    width: $font-size-md;
+    height: $font-size-md;
+    color: inherit;
+  }
+
+  &__empty {
+    grid-column: 1 / -1;
+  }
+}

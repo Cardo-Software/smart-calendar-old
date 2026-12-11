@@ -1,0 +1,91 @@
+<div class="flex min-h-dvh">
+  <!-- Panel de marca: sólo en pantallas medianas en adelante, como el
+       mockup de referencia (dos paneles, marca a la izquierda). -->
+  <aside
+    class="surface-tint relative hidden w-1/2 flex-col justify-between overflow-hidden p-12 md:flex"
+  >
+    <div class="flex items-center gap-3">
+      <span
+        class="bg-primary neu-glow-primary flex h-11 w-11 items-center justify-center rounded-full text-xl text-white"
+      >
+        <i class="pi pi-calendar"></i>
+      </span>
+      <span class="text-brand-navy-500 text-lg font-semibold tracking-wide">Smart Calendar</span>
+    </div>
+
+    <div class="max-w-sm">
+      <h1 class="text-brand-navy-500 mb-3 text-4xl leading-tight font-bold">
+        Tu corte, a tu hora.
+      </h1>
+      <p class="text-brand-navy-300 text-base">
+        Agenda con tu barbero de confianza en segundos y recibe recordatorios
+        antes de tu cita.
+      </p>
+    </div>
+
+    <!-- Detalle decorativo, igual de discreto que el ilustrado del mockup. -->
+    <div
+      class="neu-panel pointer-events-none absolute -right-24 -bottom-24 h-72 w-72 rounded-full opacity-70"
+    ></div>
+  </aside>
+
+  <main class="flex flex-1 items-center justify-center p-4 sm:p-6">
+    <div class="neu-card w-full max-w-sm rounded-3xl p-5 sm:p-7">
+      <div class="mb-6 flex items-center gap-3 sm:mb-8 md:hidden">
+        <span
+          class="bg-primary neu-glow-primary flex h-10 w-10 items-center justify-center rounded-full text-white"
+        >
+          <i class="pi pi-calendar"></i>
+        </span>
+        <span class="text-brand-navy-500 text-lg font-semibold">Smart Calendar</span>
+      </div>
+
+      <h2 class="text-brand-navy-500 mb-1 text-xl font-bold sm:text-2xl">Bienvenido de nuevo</h2>
+      <p class="text-muted-color mb-6 sm:mb-8">Inicia sesión para continuar.</p>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="username" class="text-brand-navy-500 font-medium">Usuario</label>
+          <input
+            id="username"
+            type="text"
+            pInputText
+            formControlName="username"
+            autocomplete="username"
+            class="w-full"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="password" class="text-brand-navy-500 font-medium">Contraseña</label>
+          <p-password
+            inputId="password"
+            formControlName="password"
+            [toggleMask]="true"
+            [feedback]="false"
+            autocomplete="current-password"
+            styleClass="w-full"
+            inputStyleClass="w-full"
+          />
+        </div>
+
+        @if (errorMessage()) {
+          <p-message severity="error" [text]="errorMessage()!" />
+        }
+
+        <p-button
+          type="submit"
+          label="Entrar"
+          [loading]="submitting()"
+          [disabled]="form.invalid"
+          styleClass="w-full mt-2"
+        />
+      </form>
+
+      <p class="text-muted-color mt-6 text-sm">
+        ¿Eres cliente y no tienes cuenta?
+        <a routerLink="/registro" class="text-primary font-medium">Regístrate</a>
+      </p>
+    </div>
+  </main>
+</div>

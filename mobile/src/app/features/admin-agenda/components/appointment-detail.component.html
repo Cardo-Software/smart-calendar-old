@@ -1,0 +1,216 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button class="page-header__action" (click)="close()">
+        Cerrar
+      </ion-button>
+    </ion-buttons>
+    <ion-title>
+      {{ isRescheduling() ? 'Reagendar cita' : 'Detalle de la cita' }}
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="appointment-detail__content">
+  <div class="appointment-detail">
+    @if (isRescheduling()) {
+      <div class="appointment-detail__field">
+        <ion-select
+          class="appointment-detail__select"
+          labelPlacement="stacked"
+          interface="action-sheet"
+          [interfaceOptions]="{ header: 'Quién atiende' }"
+          [value]="barberId()"
+          (ionChange)="changeBarber($event)"
+        >
+          <span class="field-label" slot="label">Quién atiende</span>
+          @for (barber of barbers(); track barber.id) {
+            <ion-select-option [value]="barber.id">
+              {{ barber.name }}
+            </ion-select-option>
+          }
+        </ion-select>
+      </div>
+
+      <div class="appointment-detail__field">
+        <ion-select
+          class="appointment-detail__select"
+          labelPlacement="stacked"
+          interface="action-sheet"
+          [interfaceOptions]="{ header: 'Servicio' }"
+          [value]="serviceId()"
+          (ionChange)="changeService($event)"
+        >
+          <span class="field-label" slot="label">Servicio</span>
+          @for (service of services(); track service.id) {
+            <ion-select-option [value]="service.id">
+              {{ service.name }} · {{ service.durationMinutes }} min
+            </ion-select-option>
+          }
+        </ion-select>
+      </div>
+
+      <ion-datetime
+        class="page-calendar appointment-detail__calendar"
+        presentation="date"
+        locale="es-ES"
+        [firstDayOfWeek]="1"
+        [value]="rescheduleDate()"
+        (ionChange)="changeDate($event)"
+      />
+
+      <app-slot-picker
+        [slots]="slots()"
+        [isLoading]="isLoadingSlots()"
+        (selected)="chooseSlot($event)"
+      />
+    } @else {
+      <app-status-tag [status]="appointment().status" />
+
+      <dl class="appointment-detail__list">
+        <div class="appointment-detail__row">
+          <dt class="appointment-detail__term">Cliente</dt>
+          <dd class="appointment-detail__value">
+            {{ appointment().client.name }}
+          </dd>
+        </div>
+        <div class="appointment-detail__row">
+          <dt class="appointment-detail__term">Teléfono</dt>
+          <dd class="appointment-detail__value">
+            <a
+              class="appointment-detail__phone"
+              [href]="'tel:' + appointment().client.phone"
+            >
+              {{ appointment().client.phone }}
+            </a>
+          </dd>
+        </div>
+        <div class="appointment-detail__row">
+          <dt class="appointment-detail__term">Fecha</dt>
+          <dd class="appointment-detail__value">{{ readableDate() }}</dd>
+        </div>
+        <div class="appointment-detail__row">
+          <dt class="appointment-detail__term">Hora</dt>
+          <dd class="appointment-detail__value">
+            {{ appointment().startTime }} – {{ appointment().endTime }}
+          </dd>
+        </div>
+        <div class="appointment-detail__row">
+          <dt class="appointment-detail__term">Atiende</dt>
+          <dd class="appointment-detail__value">
+            {{ appointment().resource.name }}
+          </dd>
+        </div>
+        <div class="appointment-detail__row">
+          <dt class="appointment-detail__term">Servicio</dt>
+          <dd class="appointment-detail__value">
+            {{ appointment().service.name }}
+          </dd>
+        </div>
+        <!-- El precio con el que se reservó, que puede no ser el de hoy. -->
+        @if (appointment().service.price !== null) {
+          <div class="appointment-detail__row">
+            <dt class="appointment-detail__term">Costo</dt>
+            <dd class="appointment-detail__value">
+              {{ formatPrice(appointment().service.price!) }}
+            </dd>
+          </div>
+        }
+      </dl>
+
+      <div class="appointment-detail__actions">
+        @if (appointment().status === 'PENDING') {
+          <ion-button
+            class="appointment-detail__action"
+            expand="block"
+            color="success"
+            [disabled]="isWorking()"
+            (click)="confirm()"
+          >
+            <ion-icon slot="start" name="checkmark-outline" />
+            Confirmar cita
+          </ion-button>
+
+          <ion-button
+            class="appointment-detail__action"
+            expand="block"
+            fill="outline"
+            [disabled]="isWorking()"
+            (click)="requestConfirmation()"
+          >
+            <ion-icon slot="start" name="mail-outline" />
+            Pedirle que confirme
+          </ion-button>
+        }
+
+        @if (isActive()) {
+          <ion-button
+            class="appointment-detail__action"
+            expand="block"
+            fill="outline"
+            [disabled]="isWorking()"
+            (click)="startReschedule()"
+          >
+            <ion-icon slot="start" name="calendar-outline" />
+            Reagendar
+          </ion-button>
+        }
+
+        @if (canClose()) {
+          <ion-button
+            class="appointment-detail__action"
+            expand="block"
+            fill="outline"
+            [disabled]="isWorking()"
+            (click)="complete()"
+          >
+            <ion-icon slot="start" name="checkmark-done-outline" />
+            Ya se le atendió
+          </ion-button>
+
+          <ion-button
+            class="appointment-detail__action"
+            expand="block"
+            fill="outline"
+            color="warning"
+            [disabled]="isWorking()"
+            (click)="noShow()"
+          >
+            <ion-icon slot="start" name="alert-circle-outline" />
+            No se presentó
+          </ion-button>
+        }
+
+        <ion-button
+          class="appointment-detail__action"
+          expand="block"
+          fill="clear"
+          (click)="openClient()"
+        >
+          <ion-icon slot="start" name="person-outline" />
+          Ver ficha del cliente
+        </ion-button>
+
+        @if (isActive()) {
+          <ion-button
+            class="appointment-detail__action"
+            expand="block"
+            fill="clear"
+            color="danger"
+            [disabled]="isWorking()"
+            (click)="cancel()"
+          >
+            <ion-icon slot="start" name="close-outline" />
+            Cancelar cita
+          </ion-button>
+        }
+      </div>
+    }
+
+    @if (errorMessage(); as message) {
+      <ion-note class="appointment-detail__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+  </div>
+</ion-content>

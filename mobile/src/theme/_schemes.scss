@@ -1,0 +1,112 @@
+// Modo claro y modo oscuro: lo que cambia con el modo y no con el giro —el
+// fondo, las tarjetas, las líneas, la tinta, los colores de estado—. Son los
+// grises del sistema de iOS: el color del giro se queda para lo que se toca
+// (ver _verticals.scss), y sobre un fondo neutro se ve mejor.
+//
+// El oscuro se enciende con la clase de la paleta oscura de Ionic en <html>,
+// que es la que pone ColorSchemeService: así los componentes de Ionic (hojas,
+// alertas, calendario) cambian a la vez que los nuestros.
+
+/// El selector del modo oscuro. Sólo lo leen los archivos del tema.
+$dark: ':root.ion-palette-dark';
+
+/// La tarjeta oscura. Es variable de Sass y no sólo CSS porque
+/// _verticals.scss la necesita para aclarar el color de cada giro hasta que
+/// se lea encima.
+$dark-card: #1c1c1e;
+
+@mixin color-schemes {
+  :root {
+    // Los controles nativos —barras de desplazamiento, autocompletado— siguen
+    // al modo de la app y no al del teléfono.
+    color-scheme: light;
+
+    // El gris agrupado de iOS de fondo y el blanco de las tarjetas encima: el
+    // canto lo dibuja el contraste entre los dos, sin sombra.
+    --scheme-surface: #f2f2f7;
+    --scheme-surface-card: #ffffff;
+
+    // Las barras que flotan: la tarjeta translúcida, para que lo que pasa por
+    // debajo se vea desenfocado sin que el texto de la barra pierda contraste.
+    --scheme-glass: rgb(255 255 255 / 72%);
+
+    // La línea entre filas de una lista y el relleno de campos y controles
+    // apagados: los grises translúcidos del sistema.
+    --scheme-separator: rgb(60 60 67 / 18%);
+    --scheme-fill: rgb(118 118 128 / 12%);
+
+    // La píldora de lo elegido en un segmento: blanca sobre el relleno gris.
+    --scheme-indicator: #ffffff;
+
+    // La única sombra: la de lo que flota sobre el contenido, la barra de
+    // pestañas. Las tarjetas no la llevan. Va en dos capas —una cercana y una
+    // amplia— y con un canto de medio píxel: sobre una tarjeta blanca que
+    // pasa por debajo, la sombra sola no dibuja el borde de la píldora.
+    --scheme-shadow-float:
+      0 0 0 0.5px rgb(0 0 0 / 6%), 0 2px 6px rgb(0 0 0 / 4%),
+      0 10px 30px rgb(0 0 0 / 10%);
+
+    // La jerarquía de iOS: negro casi puro para lo que se lee, gris para lo
+    // que acompaña y gris claro para lo que sólo está de fondo.
+    --scheme-text-primary: #1c1c1e;
+    --scheme-text-secondary: #6c6c70;
+    --scheme-text-muted: #aeaeb2;
+
+    // Los tonos oscuros y no los vivos del sistema: aquí el color es texto
+    // sobre un fondo claro, y ahí el verde y el naranja de iOS no llegan al
+    // contraste que exige la guía.
+    --scheme-success: #15803d;
+    --scheme-success-rgb: 21 128 61;
+    --scheme-warning: #b45309;
+    --scheme-warning-rgb: 180 83 9;
+    --scheme-danger: #d70015;
+    --scheme-danger-rgb: 215 0 21;
+
+    --scheme-shimmer: rgb(255 255 255 / 55%);
+
+    // Al revés que la app: oscuro sobre el claro. Es la barra de la vista de
+    // cliente, que es del panel y no de la app que enseña.
+    --scheme-inverse-surface: #1c1c1e;
+    --scheme-on-inverse-rgb: 242 242 247;
+  }
+
+  #{$dark} {
+    color-scheme: dark;
+
+    // Negro de fondo y tarjetas casi negras, como iOS: en una pantalla OLED
+    // el negro puro es además el que menos gasta.
+    --scheme-surface: #000000;
+    --scheme-surface-card: #{$dark-card};
+    --scheme-glass: rgb(28 28 30 / 72%);
+    --scheme-separator: rgb(84 84 88 / 60%);
+    --scheme-fill: rgb(118 118 128 / 24%);
+    --scheme-indicator: #636366;
+    // Sobre el negro una sombra no se ve: lo que despega la píldora es el
+    // canto claro de medio píxel, como en las barras de iOS en modo oscuro.
+    --scheme-shadow-float:
+      0 0 0 0.5px rgb(255 255 255 / 14%), 0 10px 30px rgb(0 0 0 / 60%);
+
+    // La misma jerarquía, en claro sobre oscuro. No es blanco puro: sobre el
+    // negro, el blanco deslumbra.
+    --scheme-text-primary: #f2f2f7;
+    --scheme-text-secondary: #a1a1a8;
+    --scheme-text-muted: #6c6c72;
+
+    // Ahora sí los vivos del sistema: sobre oscuro, los tonos de arriba se
+    // apagan y no llegan al contraste.
+    --scheme-success: #30d158;
+    --scheme-success-rgb: 48 209 88;
+    --scheme-warning: #ff9f0a;
+    --scheme-warning-rgb: 255 159 10;
+    --scheme-danger: #ff453a;
+    --scheme-danger-rgb: 255 69 58;
+
+    // Sobre un hueco oscuro, el brillo claro de arriba es un fogonazo.
+    --scheme-shimmer: rgb(255 255 255 / 7%);
+
+    // Y claro sobre el oscuro, sin llegar al blanco: una barra blanca arriba
+    // de una pantalla negra deslumbra.
+    --scheme-inverse-surface: #e5e5ea;
+    --scheme-on-inverse-rgb: 28 28 30;
+  }
+}

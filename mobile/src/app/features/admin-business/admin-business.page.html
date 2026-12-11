@@ -1,0 +1,327 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>Negocio</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        class="page-header__action"
+        aria-label="Ver como cliente"
+        (click)="openClientPreview()"
+      >
+        <ion-icon slot="icon-only" name="eye-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="admin-business-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        Negocio
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="admin-business-page">
+    @if (isLoading()) {
+      <app-skeleton [count]="6" />
+    } @else {
+      <section class="business-photo">
+        @if (photo(); as source) {
+          <img class="business-photo__image" [src]="source" alt="Foto del local" />
+        } @else {
+          <span class="business-photo__image business-photo__image--empty">
+            <ion-icon name="image-outline" aria-hidden="true" />
+            <span class="business-photo__placeholder">Foto del local</span>
+          </span>
+        }
+
+        <label class="business-photo__upload">
+          @if (isUploadingPhoto()) {
+            <ion-spinner name="crescent" />
+          } @else {
+            <ion-icon name="camera-outline" aria-hidden="true" />
+          }
+          <span class="business-photo__upload-text">Cambiar foto</span>
+          <input
+            class="u-visually-hidden"
+            type="file"
+            accept="image/*"
+            [disabled]="isUploadingPhoto()"
+            (change)="changePhoto($event)"
+          />
+        </label>
+      </section>
+
+      <form class="business-form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="business-form__field">
+          <ion-input
+            class="business-form__input"
+            formControlName="name"
+            labelPlacement="stacked"
+            type="text"
+            autocapitalize="words"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Nombre</span>
+          </ion-input>
+        </div>
+
+        <div class="business-form__field">
+          <ion-input
+            class="business-form__input"
+            formControlName="address"
+            labelPlacement="stacked"
+            type="text"
+            autocapitalize="sentences"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Dirección</span>
+          </ion-input>
+        </div>
+
+        <div class="business-form__field">
+          <ion-input
+            class="business-form__input"
+            formControlName="phone"
+            labelPlacement="stacked"
+            type="tel"
+            inputmode="tel"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Teléfono (opcional)</span>
+          </ion-input>
+        </div>
+
+        <div class="business-form__field">
+          <ion-input
+            class="business-form__input"
+            formControlName="contactEmail"
+            labelPlacement="stacked"
+            type="email"
+            inputmode="email"
+            autocapitalize="off"
+            spellcheck="false"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">
+              Correo de contacto (opcional)
+            </span>
+          </ion-input>
+        </div>
+
+        <div class="business-form__field">
+          <ion-input
+            class="business-form__input"
+            formControlName="googleReviewUrl"
+            labelPlacement="stacked"
+            type="url"
+            inputmode="url"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="https://g.page/…"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">
+              Enlace a reseñas de Google (opcional)
+            </span>
+          </ion-input>
+        </div>
+
+        @if (
+          form.controls.googleReviewUrl.invalid &&
+          form.controls.googleReviewUrl.touched
+        ) {
+          <small class="business-form__hint business-form__hint--error">
+            El enlace tiene que empezar por https://
+          </small>
+        } @else {
+          <small class="business-form__hint">
+            Si lo pones, después de su cita la app invita a tus clientes a
+            dejarte una reseña en Google.
+          </small>
+        }
+
+        <div class="business-form__field">
+          <ion-input
+            class="business-form__input"
+            formControlName="headline"
+            labelPlacement="stacked"
+            type="text"
+            maxlength="120"
+            placeholder="Tu corte, a tu hora."
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">
+              Titular de la pantalla de inicio
+            </span>
+          </ion-input>
+        </div>
+
+        <div class="business-form__field">
+          <ion-textarea
+            class="business-form__input"
+            formControlName="description"
+            labelPlacement="stacked"
+            [autoGrow]="true"
+            [rows]="3"
+            maxlength="500"
+            placeholder="Lo que el cliente lee bajo el titular."
+          >
+            <span class="field-label field-label--multiline" slot="label">Descripción</span>
+          </ion-textarea>
+        </div>
+
+        <section class="business-reminders">
+          <ion-toggle formControlName="remindersEnabled" labelPlacement="start">
+            Avisar al cliente antes de su cita
+          </ion-toggle>
+
+          @if (form.controls.remindersEnabled.value) {
+            <div class="business-reminders__field">
+              <ion-input
+                class="business-form__input"
+                formControlName="reminderHoursBefore"
+                labelPlacement="stacked"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="168"
+              >
+                <span class="field-label" slot="label">
+                  Horas de antelación
+                </span>
+              </ion-input>
+            </div>
+          }
+        </section>
+
+        @if (errorMessage(); as message) {
+          <ion-note class="business-form__error" role="alert" color="danger">
+            {{ message }}
+          </ion-note>
+        }
+
+        @if (isOwner()) {
+          <ion-button
+            class="business-form__submit"
+            type="submit"
+            expand="block"
+            [disabled]="isSaving()"
+          >
+            @if (isSaving()) {
+              <ion-spinner name="crescent" />
+            } @else {
+              Guardar ficha
+            }
+          </ion-button>
+        } @else {
+          <ion-note class="business-form__error" color="medium">
+            Sólo el dueño puede cambiar la ficha del negocio.
+          </ion-note>
+        }
+      </form>
+
+      @if (isRestaurant()) {
+        <button class="business-link" type="button" (click)="goToOpeningHours()">
+          <ion-icon
+            class="business-link__icon"
+            name="time-outline"
+            aria-hidden="true"
+          />
+          <span class="business-link__label">Horario</span>
+          <ion-icon
+            class="business-link__chevron"
+            name="chevron-forward-outline"
+            aria-hidden="true"
+          />
+        </button>
+      }
+
+      <button class="business-link" type="button" (click)="goToServices()">
+        <ion-icon
+          class="business-link__icon"
+          name="pricetags-outline"
+          aria-hidden="true"
+        />
+        <span class="business-link__label">Catálogo de servicios</span>
+        <ion-icon
+          class="business-link__chevron"
+          name="chevron-forward-outline"
+          aria-hidden="true"
+        />
+      </button>
+
+      @if (isOwner()) {
+        <app-password-section
+          [hasPassword]="hasPassword()"
+          [request]="changePassword"
+          (saved)="onPasswordSaved()"
+        />
+      }
+
+      <app-color-scheme-picker />
+
+      <section class="business-account">
+        @if (user(); as account) {
+          <span class="business-account__avatar">
+            <ion-icon name="storefront-outline" aria-hidden="true" />
+          </span>
+          <span class="business-account__username">{{ account.name }}</span>
+          <span class="business-account__role">
+            {{ account.role === 'OWNER' ? 'Dueño' : 'Personal' }}
+          </span>
+        }
+
+        <ion-button
+          class="business-account__logout"
+          expand="block"
+          fill="clear"
+          color="danger"
+          (click)="logout()"
+        >
+          <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+          Cerrar sesión
+        </ion-button>
+      </section>
+
+      @if (isOwner()) {
+        <button
+          class="business-account__delete"
+          type="button"
+          (click)="isDeleteAlertOpen.set(true)"
+        >
+          Eliminar mi negocio
+        </button>
+      }
+    }
+  </div>
+
+  <ion-alert
+    [isOpen]="isLogoutAlertOpen()"
+    header="Cerrar sesión"
+    message="¿Quieres cerrar tu sesión en el panel?"
+    [buttons]="logoutButtons"
+    (didDismiss)="isLogoutAlertOpen.set(false)"
+  />
+
+  <app-delete-account-alert
+    [(isOpen)]="isDeleteAlertOpen"
+    header="Eliminar mi negocio"
+    [message]="
+      'Se borrarán para siempre tu página de reservas, tu agenda, tus clientes, sus citas, tus servicios y tu cuenta. Te mandaremos un correo para confirmarlo.' +
+      (hasPassword() ? ' Escribe tu contraseña para continuar.' : '')
+    "
+    confirmLabel="Mandar el correo"
+    [requiresPassword]="hasPassword()"
+    [request]="requestDeletion"
+  />
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2200"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

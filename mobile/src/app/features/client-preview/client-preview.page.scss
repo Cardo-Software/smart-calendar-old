@@ -1,0 +1,99 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.client-preview {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  /*
+   * Donde se pintan las pantallas del cliente. Como el hueco de las pestañas
+   * de Ionic: relativo y aislado, porque cada página se posiciona en absoluto
+   * y tiene que ocupar esto y no la pantalla entera, que es de la barra.
+   *
+   * La barra ya se aparta de la muesca. Dentro, el área segura de arriba va a
+   * cero: si no, cada cabecera volvería a apartarse y dejaría un hueco vacío
+   * entre la barra y la pantalla.
+   */
+  &__stage {
+    --ion-safe-area-top: 0px;
+
+    position: relative;
+    flex: 1;
+    contain: layout size style;
+  }
+}
+
+/*
+ * La barra de la vista. Va al revés que la app —oscura sobre el claro, clara
+ * sobre el oscuro— y sin el color del giro: tiene que leerse como parte del
+ * panel, nunca como algo que el cliente vaya a ver.
+ */
+.client-preview-bar {
+  @include row($spacing-sm);
+
+  flex: none;
+  padding: calc(#{$spacing-sm} + var(--ion-safe-area-top, 0px))
+    max(#{$spacing-md}, calc((100% - #{$width-page-max}) / 2)) $spacing-sm;
+  background: $color-surface-inverse;
+  color: $color-text-on-inverse;
+
+  &__badge {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    background: rgb(#{$color-on-inverse-rgb} / 14%);
+    border-radius: $radius-full;
+    font-size: $font-size-md;
+  }
+
+  &__text {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    @include truncate;
+
+    margin: 0;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-sm;
+  }
+
+  &__hint {
+    @include truncate;
+
+    margin: 0;
+    color: rgb(#{$color-on-inverse-rgb} / 72%);
+    font-size: $font-size-xs;
+    line-height: $line-height-sm;
+  }
+
+  &__exit {
+    @include row($spacing-xs);
+    @include tappable;
+
+    flex: none;
+    min-height: $touch-target-min;
+    padding: 0 $spacing-md;
+    background: rgb(#{$color-on-inverse-rgb} / 14%);
+    border: 0;
+    border-radius: $radius-full;
+    color: inherit;
+    font: inherit;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}

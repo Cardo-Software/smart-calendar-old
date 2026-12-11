@@ -1,0 +1,38 @@
+<ul class="service-picker">
+  @for (service of services(); track service.id) {
+    <li class="service-picker__item">
+      <button
+        class="service-picker__button"
+        type="button"
+        [attr.aria-pressed]="selectable() ? service.id === selectedId() : null"
+        (click)="selected.emit(service)"
+      >
+        <span class="service-picker__info">
+          <span class="service-picker__name">{{ service.name }}</span>
+          <span class="service-picker__duration">
+            {{ service.durationMinutes }} min
+          </span>
+        </span>
+        @if (service.price !== null) {
+          <span class="service-picker__price">
+            {{ formatPrice(service.price) }}
+          </span>
+        }
+        @if (selectable() && service.id === selectedId()) {
+          <ion-icon
+            class="service-picker__check"
+            name="checkmark-outline"
+            aria-hidden="true"
+          />
+        }
+      </button>
+    </li>
+  } @empty {
+    <li class="service-picker__empty">
+      <app-empty-state
+        icon="pricetags-outline"
+        heading="Todavía no hay servicios disponibles para reservar"
+      />
+    </li>
+  }
+</ul>

@@ -1,0 +1,83 @@
+<section class="portfolio-editor">
+  <header class="portfolio-editor__head">
+    <h2 class="portfolio-editor__title">Portafolio</h2>
+    <button
+      class="portfolio-editor__add"
+      type="button"
+      aria-label="Añadir un antes y después"
+      (click)="addRow()"
+    >
+      <ion-icon name="add-outline" aria-hidden="true" />
+    </button>
+  </header>
+
+  @if (isLoading()) {
+    <app-skeleton [count]="2" variant="row" />
+  } @else {
+    <ul class="portfolio-editor__list">
+      @for (row of rows(); track $index; let index = $index) {
+        <li class="portfolio-pair">
+          <div class="portfolio-pair__photos">
+            @for (side of sides; track side) {
+              <label class="portfolio-slot">
+                <span class="portfolio-slot__caption">
+                  {{ side === 'before' ? 'Antes' : 'Después' }}
+                </span>
+
+                @if (isUploading(index, side)) {
+                  <span class="portfolio-slot__frame">
+                    <ion-spinner name="crescent" />
+                  </span>
+                } @else if (photoOf(row, side); as photo) {
+                  <img class="portfolio-slot__frame" [src]="photo" alt="" />
+                } @else {
+                  <span class="portfolio-slot__frame portfolio-slot__frame--empty">
+                    <ion-icon name="image-outline" aria-hidden="true" />
+                  </span>
+                }
+
+                <input
+                  class="u-visually-hidden"
+                  type="file"
+                  accept="image/*"
+                  (change)="choosePhoto($event, index, side)"
+                />
+              </label>
+            }
+          </div>
+
+          <button
+            class="portfolio-pair__remove"
+            type="button"
+            aria-label="Quitar este antes y después"
+            (click)="removeRow(index)"
+          >
+            <ion-icon name="trash-outline" aria-hidden="true" />
+          </button>
+        </li>
+      } @empty {
+        <li class="portfolio-editor__empty">
+          Todavía no muestra ningún trabajo. Añade un antes y un después.
+        </li>
+      }
+    </ul>
+  }
+
+  @if (errorMessage(); as message) {
+    <p class="portfolio-editor__error" role="alert">{{ message }}</p>
+  }
+
+  <ion-button
+    class="portfolio-editor__save"
+    expand="block"
+    fill="outline"
+    [disabled]="isSaving()"
+    (click)="submit()"
+  >
+    @if (isSaving()) {
+      <ion-spinner name="crescent" />
+    } @else {
+      Guardar portafolio
+    }
+  </ion-button>
+</section>

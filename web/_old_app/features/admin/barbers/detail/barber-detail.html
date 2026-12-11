@@ -1,0 +1,371 @@
+@if (loading()) {
+  <div class="flex flex-col gap-6">
+    <div class="neu-card flex items-center gap-4 rounded-2xl p-4 md:p-6">
+      <span class="neu-skeleton h-14 w-14 shrink-0 rounded-full"></span>
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        <span class="neu-skeleton h-4 w-48 max-w-full rounded-full"></span>
+        <span class="neu-skeleton h-3 w-32 max-w-full rounded-full"></span>
+      </div>
+    </div>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <span class="neu-skeleton h-4 w-44 rounded-full"></span>
+      <app-skeleton-form class="w-full md:mx-auto md:max-w-md" [fields]="3" />
+    </section>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <span class="neu-skeleton h-4 w-44 rounded-full"></span>
+      <app-skeleton-lines class="flex flex-col gap-2 [&>span]:h-10" [count]="4" />
+    </section>
+  </div>
+} @else {
+  <div class="flex flex-col gap-6">
+    <div class="neu-card flex items-center gap-4 rounded-2xl p-4 md:p-6">
+      <label
+        for="barber-photo-input"
+        class="group relative h-14 w-14 shrink-0 cursor-pointer"
+        title="Cambiar foto"
+      >
+        @if (headerPhoto(); as photo) {
+          <img
+            [src]="photo"
+            alt=""
+            class="h-14 w-14 rounded-full object-cover"
+          />
+        } @else {
+          <span
+            class="accent-time neu-glow-time flex h-14 w-14 items-center justify-center rounded-full text-lg font-semibold text-white"
+          >
+            {{ initials(headerName() || '?') }}
+          </span>
+        }
+        <span
+          class="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 text-transparent transition-colors group-hover:bg-black/40 group-hover:text-white"
+        >
+          <i class="pi pi-camera text-sm"></i>
+        </span>
+        @if (uploadingPhoto()) {
+          <span
+            class="absolute inset-0 flex items-center justify-center rounded-full bg-black/40"
+          >
+            <i class="pi pi-spin pi-spinner text-sm text-white"></i>
+          </span>
+        }
+        <input
+          id="barber-photo-input"
+          type="file"
+          accept="image/png,image/jpeg,image/webp"
+          class="sr-only"
+          (change)="onPhotoSelected($event)"
+        />
+      </label>
+      <div class="min-w-0">
+        <h1 class="text-brand-navy-500 truncate text-xl font-semibold">{{ headerName() }}</h1>
+        <p class="text-brand-navy-300 truncate text-sm">{{ headerSpecialty() || 'Sin especialidad' }}</p>
+      </div>
+    </div>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <h2 class="text-brand-navy-500 flex items-center gap-2 text-base font-semibold">
+        <i class="pi pi-user text-primary-500"></i> Datos del barbero
+      </h2>
+
+      <form [formGroup]="form" (ngSubmit)="saveProfile()" class="flex w-full flex-col gap-4 md:mx-auto md:max-w-md">
+        <div class="flex flex-col gap-2">
+          <label for="name">Nombre</label>
+          <input id="name" type="text" pInputText formControlName="name" class="w-full" />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="specialty">Especialidad</label>
+          <input
+            id="specialty"
+            type="text"
+            pInputText
+            formControlName="specialty"
+            class="w-full"
+          />
+        </div>
+
+        <p-button
+          type="submit"
+          label="Guardar"
+          [loading]="savingProfile()"
+          [disabled]="form.invalid"
+          class="self-center"
+          styleClass="w-fit"
+        />
+      </form>
+    </section>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-brand-navy-500 flex items-center gap-2 text-base font-semibold">
+          <i class="pi pi-clock text-primary-500"></i> Horario semanal
+        </h2>
+        <p-button
+          label="Agregar tramo"
+          icon="pi pi-plus"
+          severity="secondary"
+          size="small"
+          (onClick)="addScheduleRow()"
+        />
+      </div>
+
+      @if (schedule().length === 0) {
+        <p class="text-brand-navy-300 text-sm">
+          Sin horario configurado: no habrá disponibilidad para este barbero.
+        </p>
+      }
+
+      <div class="flex flex-col gap-3">
+        @for (row of schedule(); track $index) {
+          <div
+            class="neu-pressed grid grid-cols-[1fr_1fr_auto] items-end gap-3 rounded-2xl p-3 sm:flex sm:flex-wrap"
+          >
+            <div class="col-span-3 flex min-w-0 flex-col gap-1 sm:col-span-1">
+              <label [for]="'weekday-' + $index">Día</label>
+              <p-select
+          appendTo="body"
+                [inputId]="'weekday-' + $index"
+                [options]="weekdayOptions"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="row.weekday"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="updateRow($index, { weekday: $event })"
+                styleClass="w-full sm:w-40"
+              />
+            </div>
+
+            <div class="flex min-w-0 flex-col gap-1">
+              <label [for]="'start-' + $index">Desde</label>
+              <!-- Selector de PrimeNG y no `input type=time`: el reloj nativo
+                   del navegador ignora el tema de la app y cambia de forma en
+                   cada sistema. Se escribe en 12 h con su botón de a. m./p. m.;
+                   a la API sigue viajando "HH:mm" en 24 h. -->
+              <p-datepicker
+                [inputId]="'start-' + $index"
+                [timeOnly]="true"
+                hourFormat="12"
+                [stepMinute]="5"
+                [readonlyInput]="true"
+                inputStyleClass="cursor-pointer"
+                appendTo="body"
+                [showIcon]="true"
+                iconDisplay="input"
+                [ngModel]="row.start"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="updateRow($index, { start: $event })"
+                styleClass="w-full"
+              />
+            </div>
+
+            <div class="flex min-w-0 flex-col gap-1">
+              <label [for]="'end-' + $index">Hasta</label>
+              <p-datepicker
+                [inputId]="'end-' + $index"
+                [timeOnly]="true"
+                hourFormat="12"
+                [stepMinute]="5"
+                [readonlyInput]="true"
+                inputStyleClass="cursor-pointer"
+                appendTo="body"
+                [showIcon]="true"
+                iconDisplay="input"
+                [ngModel]="row.end"
+                [ngModelOptions]="{ standalone: true }"
+                (ngModelChange)="updateRow($index, { end: $event })"
+                styleClass="w-full"
+              />
+            </div>
+
+            <p-button
+              icon="pi pi-trash"
+              severity="danger"
+              [text]="true"
+              (onClick)="removeScheduleRow($index)"
+            />
+          </div>
+        }
+      </div>
+
+      <p-button
+        label="Guardar horario"
+        [loading]="savingSchedule()"
+        (onClick)="saveSchedule()"
+        class="self-center"
+        styleClass="w-fit"
+      />
+    </section>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-brand-navy-500 flex items-center gap-2 text-base font-semibold">
+          <i class="pi pi-images text-primary-500"></i> Portafolio (antes / después)
+        </h2>
+        <p-button
+          label="Agregar par"
+          icon="pi pi-plus"
+          severity="secondary"
+          size="small"
+          (onClick)="addPortfolioRow()"
+        />
+      </div>
+
+      @if (portfolioLoading()) {
+        <p class="text-brand-navy-300 text-sm">Cargando…</p>
+      } @else if (portfolio().length === 0) {
+        <p class="text-brand-navy-300 text-sm">
+          Aún no hay trabajos publicados: los clientes no verán fotos en el portafolio de este barbero.
+        </p>
+      }
+
+      <div class="flex flex-col gap-3">
+        @for (row of portfolio(); track $index; let rowIndex = $index) {
+          <div class="neu-pressed flex items-center justify-center gap-3 rounded-2xl p-3">
+            @for (side of portfolioSides; track side) {
+              <label
+                [for]="'portfolio-' + rowIndex + '-' + side"
+                class="neu-pressed group relative flex aspect-square max-w-24 min-w-0 flex-1 cursor-pointer items-center justify-center overflow-hidden rounded-2xl sm:h-24 sm:w-24 sm:flex-none"
+                [title]="side === 'beforePhoto' ? 'Foto antes' : 'Foto después'"
+              >
+                @if (side === 'beforePhoto' ? row.beforePhoto : row.afterPhoto; as photo) {
+                  <img [src]="photo" alt="" class="h-full w-full object-cover" />
+                } @else {
+                  <span class="text-brand-navy-300 flex flex-col items-center gap-1 text-xs">
+                    <i class="pi pi-camera"></i>
+                    {{ side === 'beforePhoto' ? 'Antes' : 'Después' }}
+                  </span>
+                }
+                <span
+                  class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/0 text-transparent transition-colors group-hover:bg-black/40 group-hover:text-white"
+                >
+                  <i class="pi pi-camera text-sm"></i>
+                </span>
+                @if (uploadingPortfolioSlot() === rowIndex + '-' + side) {
+                  <span class="absolute inset-0 flex items-center justify-center rounded-lg bg-black/40">
+                    <i class="pi pi-spin pi-spinner text-sm text-white"></i>
+                  </span>
+                }
+                <input
+                  [id]="'portfolio-' + rowIndex + '-' + side"
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  class="sr-only"
+                  (change)="onPortfolioPhotoSelected($event, rowIndex, side)"
+                />
+              </label>
+            }
+
+            <p-button
+              icon="pi pi-trash"
+              severity="danger"
+              [text]="true"
+              (onClick)="removePortfolioRow(rowIndex)"
+            />
+          </div>
+        }
+      </div>
+
+      <p-button
+        label="Guardar portafolio"
+        [loading]="savingPortfolio()"
+        (onClick)="savePortfolio()"
+        class="self-center"
+        styleClass="w-fit"
+      />
+    </section>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-brand-navy-500 flex items-center gap-2 text-base font-semibold">
+          <i class="pi pi-tag text-primary-500"></i> Catálogo de servicios
+        </h2>
+        <p-button
+          label="Nuevo servicio"
+          icon="pi pi-plus"
+          size="small"
+          (onClick)="openCreateServiceDialog()"
+        />
+      </div>
+
+      @if (servicesLoading()) {
+        <p class="text-brand-navy-300 text-sm">Cargando…</p>
+      } @else if (services().length === 0) {
+        <p class="text-brand-navy-300 text-sm">Este barbero aún no tiene servicios en su catálogo.</p>
+      } @else {
+        <div class="flex flex-col gap-2">
+          @for (service of services(); track service.id) {
+            <div
+              class="neu-pressed flex items-center gap-3 rounded-2xl p-3"
+            >
+              <span class="bg-primary-50 text-primary-600 flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
+                <i class="pi pi-tag text-sm"></i>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-brand-navy-500 truncate text-sm font-medium">{{ service.name }}</p>
+                <p class="text-brand-navy-300 text-xs">{{ service.durationMinutes }} min</p>
+              </div>
+              <p-button
+                icon="pi pi-pencil"
+                [text]="true"
+                (onClick)="openEditServiceDialog(service)"
+                styleClass="shrink-0"
+              />
+              <p-button
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                (onClick)="confirmArchiveService(service)"
+                styleClass="shrink-0"
+              />
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <p-dialog
+      header="Servicio"
+      [(visible)]="serviceDialogVisible"
+      [modal]="true"
+      [draggable]="false"
+      [dismissableMask]="true"
+      [style]="{ width: '24rem' }"
+      [breakpoints]="{ '640px': '94vw' }"
+    >
+      <form [formGroup]="serviceForm" (ngSubmit)="submitService()" class="flex flex-col gap-4">
+        <div class="flex flex-col gap-2">
+          <label for="service-name">Nombre</label>
+          <input
+            id="service-name"
+            type="text"
+            pInputText
+            formControlName="name"
+            class="w-full"
+          />
+        </div>
+
+        <div class="flex flex-col gap-2">
+          <label for="service-duration">Duración (minutos)</label>
+          <p-inputnumber
+            inputId="service-duration"
+            formControlName="durationMinutes"
+            [min]="5"
+            [max]="480"
+            styleClass="w-full"
+          />
+        </div>
+
+        <p-button
+          type="submit"
+          label="Guardar"
+          [loading]="savingService()"
+          [disabled]="serviceForm.invalid"
+          styleClass="w-full"
+        />
+      </form>
+    </p-dialog>
+  </div>
+}

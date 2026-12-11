@@ -1,0 +1,785 @@
+<!--
+  Las secciones viven en plantillas para que el asistente (una por paso) y el
+  formulario completo (todas seguidas) muestren exactamente lo mismo.
+-->
+
+<!-- Mostrador: ¿para quién es? -->
+<ng-template #clientTpl>
+  <section class="flex flex-col gap-2">
+    <label for="booking-client">Cliente</label>
+    <p-autocomplete
+      inputId="booking-client"
+      [ngModel]="client()"
+      (ngModelChange)="client.set($event)"
+      name="client"
+      [suggestions]="clientSuggestions()"
+      (completeMethod)="searchClients($event)"
+      optionLabel="name"
+      [forceSelection]="true"
+      [minLength]="2"
+      placeholder="Escribe nombre o teléfono…"
+      styleClass="w-full"
+      inputStyleClass="w-full"
+    >
+      <ng-template let-option #item>
+        <div class="flex items-center gap-3">
+          <app-avatar [name]="option.name" size="sm" />
+          <div class="min-w-0">
+            <p class="truncate text-sm font-medium">{{ option.name }}</p>
+            <p class="text-ink-300 truncate text-xs">{{ option.phone }}</p>
+          </div>
+        </div>
+      </ng-template>
+    </p-autocomplete>
+  </section>
+</ng-template>
+
+<!-- Restaurantes: comensales primero, porque filtran las mesas. -->
+<ng-template #partyTpl>
+  <section class="flex flex-col gap-2">
+    <label for="booking-party">¿Para cuántas personas?</label>
+    <p-inputnumber
+      inputId="booking-party"
+      [ngModel]="partySize()"
+      (ngModelChange)="partySize.set($event)"
+      name="partySize"
+      [min]="1"
+      [max]="partyMax()"
+      [showButtons]="true"
+      buttonLayout="horizontal"
+      incrementButtonIcon="pi pi-plus"
+      decrementButtonIcon="pi pi-minus"
+      styleClass="w-40"
+      inputStyleClass="w-full text-center"
+    />
+    @if (lockedResourceId() && partyMax() < 50) {
+      <p class="text-ink-300 text-xs">Máximo {{ partyMax() }} en esta mesa.</p>
+    }
+  </section>
+</ng-template>
+
+<!-- Recurso -->
+<ng-template #resourceTpl>
+  <section class="flex flex-col gap-3">
+    @if (!stepped()) {
+      <span class="sc-label">{{ vertical().resourceOne }}</span>
+    }
+
+    @if (candidateResources().length === 0) {
+      <p class="text-ink-300 text-sm">
+        @if (asksPartySize()) {
+          No hay mesas para ese número de personas con este servicio.
+        } @else {
+          Por ahora nadie ofrece este servicio.
+        }
+      </p>
+    }
+
+    @if (stepped()) {
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        @for (resource of candidateResources(); track resource.id) {
+          <button
+            type="button"
+            class="sc-card sc-card-hover flex cursor-pointer flex-col gap-2.5 p-3 text-left"
+            [class.ring-2]="resource.id === resourceId()"
+            [class.ring-primary]="resource.id === resourceId()"
+            [attr.aria-pressed]="resource.id === resourceId()"
+            (click)="pickResource(resource.id)"
+          >
+            @if (vertical().showsResourcePhoto) {
+              <span class="bg-canvas relative block aspect-[5/4] w-full overflow-hidden rounded-xl">
+                @if (resource.photo) {
+                  <img
+                    [src]="resource.photo"
+                    alt=""
+                    class="absolute inset-0 h-full w-full object-cover object-top"
+                  />
+                } @else {
+                  <span class="absolute inset-0 grid place-items-center">
+                    <app-avatar [name]="resource.name" size="lg" />
+                  </span>
+                }
+              </span>
+            } @else {
+              <span
+                class="bg-canvas text-ink-200 grid aspect-[5/4] w-full place-items-center rounded-xl text-3xl"
+              >
+                <i class="pi pi-table"></i>
+              </span>
+            }
+            <span class="block min-w-0">
+              <span class="text-ink-500 block truncate text-sm font-semibold">{{
+                resource.name
+              }}</span>
+              <span class="text-ink-300 block truncate text-xs">
+                {{ resource.zone || resource.description || kindLabels[resource.kind] }}
+                @if (resource.capacity) {
+                  · {{ resource.capacity }} personas
+                }
+              </span>
+            </span>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="flex flex-wrap gap-2">
+        @for (resource of candidateResources(); track resource.id) {
+          <button
+            type="button"
+            class="sc-chip flex cursor-pointer items-center gap-2 py-1.5 pr-3 pl-1.5 text-sm font-medium"
+            [class.sc-chip-active]="resource.id === resourceId()"
+            [attr.aria-pressed]="resource.id === resourceId()"
+            (click)="pickResource(resource.id)"
+          >
+            @if (vertical().showsResourcePhoto) {
+              <app-avatar [name]="resource.name" [photo]="resource.photo" size="sm" />
+            } @else {
+              <span class="flex h-8 w-8 items-center justify-center rounded-full bg-current/10">
+                <i class="pi pi-table text-xs"></i>
+              </span>
+            }
+            <span class="flex flex-col items-start leading-tight">
+              <span>{{ resource.name }}</span>
+              @if (resource.capacity) {
+                <span class="text-[0.65rem] opacity-70">{{ resource.capacity }} personas</span>
+              }
+            </span>
+          </button>
+        }
+      </div>
+    }
+  </section>
+</ng-template>
+
+<!-- Servicio -->
+<ng-template #serviceTpl>
+  <section class="flex flex-col gap-3">
+    @if (!stepped()) {
+      <span class="sc-label">Servicio</span>
+    }
+
+    @if (candidateServices().length === 0) {
+      <p class="text-ink-300 text-sm">
+        @if (lockedResourceId()) {
+          Este recurso no tiene servicios asignados.
+        } @else {
+          Todavía no hay servicios para reservar.
+        }
+      </p>
+    }
+
+    @if (stepped()) {
+      <div class="sc-group">
+        @for (service of candidateServices(); track service.id) {
+          <button
+            type="button"
+            class="sc-row w-full cursor-pointer py-3.5 text-left"
+            [class.bg-primary-50]="service.id === serviceId()"
+            [attr.aria-pressed]="service.id === serviceId()"
+            (click)="pickService(service.id)"
+          >
+            <span
+              class="grid h-5 w-5 shrink-0 place-items-center rounded-full border-2"
+              [class]="
+                service.id === serviceId()
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line-strong'
+              "
+              aria-hidden="true"
+            >
+              @if (service.id === serviceId()) {
+                <i class="pi pi-check text-[0.55rem]"></i>
+              }
+            </span>
+            <span class="min-w-0 flex-1">
+              <span class="text-ink-500 block truncate text-sm font-semibold">{{
+                service.name
+              }}</span>
+              <span class="text-ink-300 block text-xs">{{ service.durationMinutes }} min</span>
+              @if (service.loyaltyVisits) {
+                <span class="text-primary-700 mt-0.5 flex items-center gap-1 text-xs font-medium">
+                  <i class="pi pi-gift text-[0.65rem]" aria-hidden="true"></i>
+                  Cada {{ service.loyaltyVisits }}, la {{ service.loyaltyVisits + 1 }}ª gratis
+                </span>
+              }
+            </span>
+            <span class="text-ink-500 shrink-0 text-sm font-bold tabular-nums">
+              @if (isFree(service.id)) {
+                <span
+                  class="bg-primary inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs text-white"
+                >
+                  <i class="pi pi-gift text-[0.65rem]" aria-hidden="true"></i>
+                  Gratis para ti
+                </span>
+              } @else if (service.price !== null) {
+                {{ service.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+              } @else {
+                Sin costo
+              }
+            </span>
+          </button>
+        }
+      </div>
+    } @else {
+      <div class="flex flex-wrap gap-2">
+        @for (service of candidateServices(); track service.id) {
+          <button
+            type="button"
+            class="sc-chip flex cursor-pointer flex-col items-start px-3 py-2 text-left text-sm"
+            [class.sc-chip-active]="service.id === serviceId()"
+            [attr.aria-pressed]="service.id === serviceId()"
+            (click)="pickService(service.id)"
+          >
+            <span class="font-medium">{{ service.name }}</span>
+            <span class="text-[0.7rem] opacity-70">
+              {{ service.durationMinutes }} min
+              @if (service.price !== null) {
+                · {{ service.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+              }
+            </span>
+            @if (service.loyaltyVisits) {
+              <span class="flex items-center gap-1 text-[0.7rem] font-medium">
+                <i class="pi pi-gift text-[0.6rem]" aria-hidden="true"></i>
+                Cada {{ service.loyaltyVisits }}, la {{ service.loyaltyVisits + 1 }}ª gratis
+              </span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </section>
+</ng-template>
+
+<!-- Fecha y hora -->
+<ng-template #dateTimeTpl>
+  <div class="flex flex-col gap-5">
+    <section class="flex flex-col gap-3">
+      @if (!stepped()) {
+        <span class="sc-label">Fecha</span>
+      }
+      <app-week-strip
+        [selected]="date()"
+        (selectedChange)="onDateChange($event)"
+        [timeZone]="timeZone()"
+      />
+    </section>
+
+    <section class="flex flex-col gap-2">
+      @if (!stepped()) {
+        <span class="sc-label">Hora</span>
+      }
+      @if (slotsLoading()) {
+        <div class="grid grid-cols-3 gap-2 sm:grid-cols-4 md:grid-cols-6" aria-busy="true">
+          @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+            <div class="sc-skeleton h-9"></div>
+          }
+        </div>
+      } @else if (slotsError(); as error) {
+        <p-message severity="warn" [text]="errorKey(error)" />
+      } @else if (slots().length === 0) {
+        <p class="sc-well text-ink-300 m-0 px-4 py-6 text-center text-sm">
+          No hay horarios libres este día. Prueba otro.
+        </p>
+      } @else {
+        <app-time-slot-grid
+          class="sc-enter block"
+          [slots]="slots()"
+          [selected]="startTime()"
+          (selectedChange)="startTime.set($event)"
+        />
+      }
+    </section>
+  </div>
+</ng-template>
+
+<!-- Restaurante con plano: la mesa, sobre el plano, a la hora ya elegida -->
+<ng-template #tableTpl>
+  <section class="flex flex-col gap-4">
+    @if (planLoading() && !plan()) {
+      <div class="sc-skeleton h-80 w-full rounded-2xl" aria-busy="true"></div>
+    } @else if (planError(); as error) {
+      <p-message severity="warn" [text]="errorKey(error)" />
+    } @else if (plan()) {
+      <!-- La mesa elegida, o qué hacer para elegirla -->
+      @if (!anyFreeTable()) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle">
+          Ya no quedan mesas libres a esa hora. Vuelve atrás y elige otra.
+        </p-message>
+      } @else {
+        <div
+          class="flex items-center gap-3 rounded-2xl border px-4 py-3 transition-colors"
+          [class]="
+            chosenTable()
+              ? 'border-[var(--p-primary-300)] bg-[var(--p-primary-50)]'
+              : 'border-line bg-canvas'
+          "
+          aria-live="polite"
+        >
+          @if (chosenTable(); as table) {
+            <span
+              class="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[var(--p-primary-color)] text-white"
+              aria-hidden="true"
+              ><i class="pi pi-check"></i
+            ></span>
+            <span class="min-w-0 flex-1">
+              <span class="text-ink-500 block text-sm font-bold">{{ table.name }}</span>
+              <span class="text-ink-400 block text-xs">
+                @if (table.zone) {
+                  {{ table.zone }} ·
+                }
+                hasta {{ table.capacity ?? '—' }} personas · toca otra para cambiarla
+              </span>
+            </span>
+          } @else {
+            <span
+              class="text-ink-300 grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-white"
+              aria-hidden="true"
+              ><i class="pi pi-map-marker"></i
+            ></span>
+            <span class="text-ink-500 min-w-0 flex-1 text-sm font-semibold">
+              Toca una mesa libre en el plano
+            </span>
+          }
+          <p-button
+            type="button"
+            label="Elige por mí"
+            icon="pi pi-sparkles"
+            [outlined]="true"
+            size="small"
+            (onClick)="pickForMe()"
+          />
+        </div>
+      }
+
+      @if (visibleCanvas(); as canvas) {
+        <div class="bg-canvas flex flex-col gap-3 rounded-2xl p-2 sm:p-3">
+          @if (planTabs().length > 1) {
+            <div role="tablist" aria-label="Zonas" class="flex gap-1 overflow-x-auto px-1">
+              @for (tab of planTabs(); track tab.id) {
+                <button
+                  type="button"
+                  role="tab"
+                  class="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors"
+                  [class]="
+                    tab.id === canvas.id
+                      ? 'text-ink-500 bg-white shadow-[var(--shadow-soft)]'
+                      : 'text-ink-300 hover:text-ink-500'
+                  "
+                  [attr.aria-selected]="tab.id === canvas.id"
+                  (click)="planTab.set(tab.id)"
+                >
+                  {{ tab.label }}
+                  <span class="text-xs font-medium opacity-80">
+                    {{ tab.free }} {{ tab.free === 1 ? 'libre' : 'libres' }}
+                  </span>
+                </button>
+              }
+            </div>
+          }
+          <app-floor-plan-canvas
+            class="sc-enter"
+            [cols]="canvas.cols"
+            [rows]="canvas.rows"
+            [tables]="canvasTables()"
+            [elements]="canvas.elements"
+            [cellSize]="34"
+            [fit]="true"
+            [showGrid]="false"
+            [ariaLabel]="'Plano: ' + (canvas.name ?? 'Salón')"
+            (tableActivated)="pickTable($event)"
+          />
+        </div>
+
+        <!-- Leyenda: forma y texto, no sólo color -->
+        <ul class="text-ink-400 m-0 flex list-none flex-wrap gap-x-5 gap-y-2 p-0 text-xs">
+          <li class="flex items-center gap-2">
+            <span
+              class="h-4 w-5 rounded-md border-2 border-dashed border-[var(--p-primary-color)] bg-[#d8b48a]"
+              aria-hidden="true"
+            ></span>
+            Libre
+          </li>
+          <li class="flex items-center gap-2">
+            <span
+              class="h-4 w-5 rounded-md border-2 border-[var(--p-primary-700)] bg-[var(--p-primary-color)]"
+              aria-hidden="true"
+            ></span>
+            Tu mesa
+          </li>
+          <li class="flex items-center gap-2">
+            <span
+              class="h-4 w-5 rounded-md border border-[#cbd5e1] bg-[#e2e8f0]"
+              aria-hidden="true"
+            ></span>
+            Ocupada a esa hora
+          </li>
+          <li class="flex items-center gap-2">
+            <span
+              class="h-4 w-5 rounded-md border border-dashed border-[#9c6b43] bg-[#d8b48a] opacity-55"
+              aria-hidden="true"
+            ></span>
+            Muy chica para {{ partySize() }}
+          </li>
+        </ul>
+      } @else {
+        <p class="sc-well text-ink-300 m-0 px-4 py-6 text-center text-sm">
+          Este restaurante aún no tiene mesas en su plano.
+        </p>
+      }
+
+      @if (unplacedTables().length > 0) {
+        <div class="border-line flex flex-col gap-2 border-t pt-4">
+          <span class="text-ink-500 text-sm font-semibold">Otras mesas</span>
+          <div class="flex flex-wrap gap-2">
+            @for (table of unplacedTables(); track table.id) {
+              <button
+                type="button"
+                class="sc-chip cursor-pointer px-3 py-2 text-sm font-semibold"
+                [class.sc-chip-active]="table.id === resourceId()"
+                [attr.aria-pressed]="table.id === resourceId()"
+                [disabled]="table.status !== 'FREE'"
+                (click)="pickTable(table.id)"
+              >
+                {{ table.name }} · {{ table.capacity ?? '—' }} personas
+                @if (table.status !== 'FREE') {
+                  <span class="font-normal">
+                    · {{ table.status === 'TOO_SMALL' ? 'muy chica' : 'ocupada' }}
+                  </span>
+                }
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+  </section>
+</ng-template>
+
+<!-- Notas del mostrador -->
+<ng-template #notesTpl>
+  <section class="flex flex-col gap-2">
+    <label for="booking-notes">Notas (opcional)</label>
+    <textarea
+      pTextarea
+      id="booking-notes"
+      name="notes"
+      rows="2"
+      maxlength="500"
+      class="w-full"
+      [ngModel]="notes()"
+      (ngModelChange)="notes.set($event)"
+    ></textarea>
+  </section>
+</ng-template>
+
+<!-- Último paso del asistente: lo elegido, antes de confirmar -->
+<ng-template #confirmTpl>
+  <dl class="bg-canvas m-0 flex flex-col gap-2.5 rounded-xl px-4 py-4 text-sm">
+    @if (selectedResource(); as resource) {
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-ink-300">{{ vertical().resourceOne }}</dt>
+        <dd class="text-ink-500 text-right font-semibold">{{ resource.name }}</dd>
+      </div>
+    }
+    @if (selectedService(); as service) {
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-ink-300">Servicio</dt>
+        <dd class="text-ink-500 text-right font-semibold">{{ service.name }}</dd>
+      </div>
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-ink-300">Duración</dt>
+        <dd class="text-ink-500 text-right font-semibold">{{ service.durationMinutes }} min</dd>
+      </div>
+    }
+    @if (partySize()) {
+      <div class="flex items-baseline justify-between gap-4">
+        <dt class="text-ink-300">Personas</dt>
+        <dd class="text-ink-500 text-right font-semibold">{{ partySize() }}</dd>
+      </div>
+    }
+    <div class="flex items-baseline justify-between gap-4">
+      <dt class="text-ink-300">Día</dt>
+      <dd class="text-ink-500 text-right font-semibold">{{ longDate(date()) }}</dd>
+    </div>
+    <div class="flex items-baseline justify-between gap-4">
+      <dt class="text-ink-300">Hora</dt>
+      <dd class="text-ink-500 text-right font-semibold">{{ readableTime() }}</dd>
+    </div>
+    @if (selectedService(); as service) {
+      @if (freeVisit()) {
+        <div class="border-line-strong mt-1 flex items-center justify-between gap-4 border-t pt-3">
+          <dt class="text-ink-300">
+            Total en el local
+            <span class="text-primary-700 block text-xs font-medium">
+              Canje de tu tarjeta de sellos
+            </span>
+          </dt>
+          <dd class="flex items-center gap-2 text-right">
+            @if (service.price !== null) {
+              <span class="text-ink-300 text-sm line-through">
+                {{ service.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+              </span>
+            }
+            <span
+              class="bg-primary sc-pop inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold text-white"
+            >
+              <i class="pi pi-gift text-xs" aria-hidden="true"></i>
+              Gratis
+            </span>
+          </dd>
+        </div>
+      } @else if (service.price !== null) {
+        <div
+          class="border-line-strong mt-1 flex items-baseline justify-between gap-4 border-t pt-3"
+        >
+          <dt class="text-ink-300">Total en el local</dt>
+          <dd class="text-ink-500 text-right text-base font-bold">
+            {{ service.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+          </dd>
+        </div>
+      }
+    }
+  </dl>
+</ng-template>
+
+@if (stepped()) {
+  <form class="flex flex-col gap-5" (ngSubmit)="onPrimary()">
+    @if (hasChoices() || closable()) {
+      <div class="-my-2 flex justify-end gap-1">
+        @if (hasChoices()) {
+          <p-button
+            type="button"
+            label="Empezar de nuevo"
+            icon="pi pi-refresh"
+            [text]="true"
+            size="small"
+            (onClick)="restart()"
+          />
+        }
+        @if (closable()) {
+          <p-button
+            type="button"
+            label="Salir"
+            icon="pi pi-times"
+            [text]="true"
+            severity="secondary"
+            size="small"
+            (onClick)="exit()"
+          />
+        }
+      </div>
+    }
+
+    <!-- Progreso: dónde está y cuánto falta -->
+    <ol class="flex items-center gap-2" aria-label="Pasos de la reserva">
+      @for (step of steps(); track step; let index = $index, last = $last) {
+        <li class="flex shrink-0 items-center">
+          <!-- Se salta a cualquier paso ya alcanzable, hacia atrás o hacia adelante -->
+          <button
+            type="button"
+            class="flex items-center gap-2 rounded-lg border-none bg-transparent p-1 disabled:cursor-default"
+            [class.cursor-pointer]="index !== stepIndex() && canReachStep(index)"
+            [disabled]="index === stepIndex() || !canReachStep(index)"
+            [attr.aria-current]="index === stepIndex() ? 'step' : null"
+            [attr.aria-label]="stepLabel(step)"
+            (click)="goToStep(index)"
+          >
+            <span
+              class="grid h-6 w-6 shrink-0 place-items-center rounded-full border text-[0.7rem] font-semibold"
+              [class]="
+                index === stepIndex()
+                  ? 'bg-primary border-primary text-white'
+                  : index < stepIndex()
+                    ? 'bg-primary-50 border-primary-50 text-primary-700'
+                    : canReachStep(index)
+                      ? 'bg-card border-primary text-primary-700'
+                      : 'bg-card border-line text-ink-200'
+              "
+            >
+              @if (index < stepIndex()) {
+                <i class="pi pi-check text-[0.6rem]"></i>
+              } @else {
+                {{ index + 1 }}
+              }
+            </span>
+            <span
+              class="hidden text-xs whitespace-nowrap sm:inline"
+              [class]="index === stepIndex() ? 'text-ink-500 font-semibold' : 'text-ink-200'"
+            >
+              {{ stepLabel(step) }}
+            </span>
+          </button>
+        </li>
+        @if (!last) {
+          <li class="bg-line h-px min-w-2 flex-1" aria-hidden="true"></li>
+        }
+      }
+    </ol>
+
+    <!-- Recurso elegido fuera (su tarjeta): se muestra en vez de volver a preguntarlo -->
+    @if (resourceChangeable() && lockedResourceId() && selectedResource(); as resource) {
+      <div class="bg-primary-50 flex items-center justify-between gap-3 rounded-xl px-4 py-2.5">
+        <span class="text-ink-500 flex min-w-0 items-center gap-2.5 text-sm">
+          @if (vertical().showsResourcePhoto) {
+            <app-avatar [name]="resource.name" [photo]="resource.photo" size="sm" />
+          } @else {
+            <i class="pi pi-table text-primary" aria-hidden="true"></i>
+          }
+          <span class="truncate">
+            <span class="font-semibold">{{ resource.name }}</span>
+            @if (asksPartySize() && resource.capacity) {
+              · hasta {{ resource.capacity }} personas
+            }
+          </span>
+        </span>
+        <p-button
+          type="button"
+          label="Cambiar"
+          [text]="true"
+          size="small"
+          [ariaLabel]="'Cambiar ' + vertical().resourceOne.toLowerCase()"
+          (onClick)="changeResource()"
+        />
+      </div>
+    }
+
+    <!-- El paso visible -->
+    @switch (currentStep()) {
+      @case ('party') {
+        <ng-container *ngTemplateOutlet="partyTpl" />
+      }
+      @case ('service') {
+        <div>
+          <h3 class="text-ink-500 text-lg font-bold">Elige el servicio</h3>
+          @if (lockedResourceId() && selectedResource(); as resource) {
+            <p class="text-ink-300 text-sm">Con {{ resource.name }}</p>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="serviceTpl" />
+      }
+      @case ('resource') {
+        <div>
+          <h3 class="text-ink-500 text-lg font-bold">{{ resourceQuestion() }}</h3>
+          @if (selectedService(); as service) {
+            <p class="text-ink-300 text-sm">Para {{ service.name }}</p>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="resourceTpl" />
+      }
+      @case ('datetime') {
+        <div>
+          <h3 class="text-ink-500 text-lg font-bold">¿Cuándo te viene bien?</h3>
+          @if (onPlan() && partySize()) {
+            <p class="text-ink-300 text-sm">
+              Sólo salen las horas con alguna mesa libre para {{ partySize() }}. La mesa la eliges
+              después, en el plano.
+            </p>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="dateTimeTpl" />
+      }
+      @case ('table') {
+        <div>
+          <h3 class="text-ink-500 text-lg font-bold">Elige tu mesa</h3>
+          @if (when(); as when) {
+            <p class="text-ink-300 text-sm">{{ when }} · {{ partySize() }} personas</p>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="tableTpl" />
+      }
+      @default {
+        <h3 class="text-ink-500 text-lg font-bold">Revisa y confirma</h3>
+        <ng-container *ngTemplateOutlet="confirmTpl" />
+        @if (freeVisit()) {
+          <p class="text-ink-300 text-xs">
+            Es tu visita gratis: no pagas nada. Si la cancelas o no llegas, gastas una de tus dos
+            oportunidades para usarla.
+          </p>
+        } @else {
+          <p class="text-ink-300 text-xs">
+            Pagas en el local. Podrás cancelar o reagendar desde el correo que te llega.
+          </p>
+        }
+      }
+    }
+
+    @if (submitErrorKey(); as key) {
+      <p-message severity="error" [text]="key" />
+    }
+
+    <!-- Pie: lo que llevas elegido y hacia dónde vas -->
+    <div class="border-line flex flex-wrap items-center justify-between gap-3 border-t pt-4">
+      <div class="min-w-0">
+        <p class="text-ink-500 truncate text-sm font-semibold">{{ footTitle() }}</p>
+        <p class="text-ink-300 truncate text-xs">{{ footMeta() }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        @if (stepIndex() > 0) {
+          <p-button type="button" label="Atrás" [text]="true" (onClick)="back()" />
+        }
+        @if (isLastStep()) {
+          <p-button
+            type="submit"
+            [label]="submitLabel()"
+            [disabled]="!canSubmit()"
+            [loading]="submitting()"
+          />
+        } @else {
+          <p-button type="submit" label="Continuar" [disabled]="!canAdvance()" />
+        }
+      </div>
+    </div>
+  </form>
+} @else {
+  <form class="flex flex-col gap-6" (ngSubmit)="submit()">
+    @if (desk()) {
+      <ng-container *ngTemplateOutlet="clientTpl" />
+    }
+
+    @if (asksPartySize()) {
+      <ng-container *ngTemplateOutlet="partyTpl" />
+    }
+
+    @if (!lockedServiceId()) {
+      <ng-container *ngTemplateOutlet="serviceTpl" />
+    }
+
+    @if (serviceId() && !lockedResourceId()) {
+      <ng-container *ngTemplateOutlet="resourceTpl" />
+    }
+
+    @if (resourceId() && serviceId()) {
+      <ng-container *ngTemplateOutlet="dateTimeTpl" />
+    }
+
+    @if (desk() && startTime()) {
+      <ng-container *ngTemplateOutlet="notesTpl" />
+    }
+
+    @if (submitErrorKey(); as key) {
+      <p-message severity="error" [text]="key" />
+    }
+
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      @if (selectedService(); as service) {
+        <p class="text-ink-300 text-sm">
+          <span class="text-ink-500 font-semibold">{{ service.name }}</span>
+          @if (selectedResource(); as resource) {
+            · {{ resource.name }}
+          }
+          @if (when(); as when) {
+            · {{ when }}
+          }
+        </p>
+      } @else {
+        <span></span>
+      }
+      <p-button
+        type="submit"
+        [label]="submitLabel()"
+        [disabled]="!canSubmit()"
+        [loading]="submitting()"
+      />
+    </div>
+  </form>
+}

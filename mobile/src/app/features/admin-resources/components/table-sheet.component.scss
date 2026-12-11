@@ -1,0 +1,146 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// La hoja de una mesa: la ficha arriba, lo que ofrece y su horario debajo, y
+// la baja al final, apartada de lo que se toca a menudo.
+.table-sheet {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  // La ficha entra cuando llega, en lugar del esqueleto.
+  &__form {
+    @include stack($spacing-md);
+    @include enter;
+  }
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__section {
+    @include stack($spacing-xs);
+  }
+
+  &__label {
+    @include section-label;
+  }
+
+  &__empty {
+    margin: 0;
+    padding: 0 $spacing-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__chips {
+    @include row($spacing-sm);
+
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // En reposo, blanco con su canto sobre el gris del fondo; elegido, en el
+  // color del giro.
+  &__chip {
+    @include stack($spacing-2xs);
+    @include raised;
+    @include tappable;
+
+    min-height: $touch-target-min;
+    padding: $spacing-sm $spacing-md;
+    color: $color-text-secondary;
+    text-align: left;
+    cursor: pointer;
+
+    &--on {
+      @include selected;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__chip-name {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__chip-meta {
+    font-size: $font-size-xs;
+  }
+
+  // Una fila de Ajustes: el horario no se edita aquí, se va a cambiarlo.
+  &__hours {
+    @include row($spacing-sm);
+    @include card;
+    @include tappable;
+
+    width: 100%;
+    min-height: $touch-target-min;
+    padding: $spacing-md;
+    border: none;
+    color: $color-text-primary;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__hours-tile {
+    @include icon-tile(32px);
+
+    font-size: $font-size-md;
+  }
+
+  &__hours-text {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+  }
+
+  &__hours-name {
+    font-size: $font-size-md;
+  }
+
+  &__hours-summary {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__hours-chevron {
+    color: $color-text-muted;
+  }
+
+  &__error {
+    @include danger-notice;
+
+    text-align: center;
+  }
+
+  &__archive {
+    margin-top: $spacing-sm;
+  }
+}

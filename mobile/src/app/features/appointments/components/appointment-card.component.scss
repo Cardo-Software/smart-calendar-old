@@ -1,0 +1,85 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Una fila de la lista agrupada de citas: la tarjeta la pone la lista.
+.appointment-card {
+  @include row($spacing-md);
+  @include grouped-row;
+  @include tappable;
+
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  // El día, como la hoja de un calendario: es lo primero que se busca en una
+  // lista de citas. Sin caja: el mes en el color del giro encima y el número
+  // en negrita debajo, como en el Calendario de iOS.
+  &__date {
+    @include stack(0);
+
+    flex: none;
+    align-items: center;
+    width: 36px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__month {
+    color: $color-action-primary;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    text-transform: uppercase;
+  }
+
+  &__day {
+    color: $color-text-primary;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-bold;
+    line-height: $line-height-sm;
+  }
+
+  // Una cita cancelada no reclama la vista: el mes pierde el color del giro y
+  // la etiqueta de estado dice el resto.
+  &--cancelled &__month {
+    color: $color-text-secondary;
+  }
+
+  &__body {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__when {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__price {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__review {
+    @include row($spacing-xs);
+
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__status {
+    flex: none;
+    align-self: flex-start;
+  }
+}

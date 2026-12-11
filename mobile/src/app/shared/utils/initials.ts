@@ -1,0 +1,11 @@
+/**
+ * Iniciales para los avatares circulares: primer nombre y primer apellido.
+ * Las usan la agenda, los barberos y los clientes del panel del negocio.
+ */
+export function initials(name: string): string {
+  const parts = name.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : '';
+
+  return (first + last).toUpperCase();
+}

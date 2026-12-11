@@ -1,0 +1,56 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Se desliza de lado dentro de su tarjeta cuando las horas no caben.
+.busy-hours {
+  overflow-x: auto;
+
+  &__table {
+    border-spacing: $spacing-2xs;
+    font-size: $font-size-xs;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__corner,
+  &__hour,
+  &__day {
+    color: $color-text-secondary;
+    font-weight: $font-weight-medium;
+  }
+
+  &__day {
+    padding-right: $spacing-xs;
+    text-align: left;
+  }
+
+  &__cell {
+    min-width: 26px;
+    height: 26px;
+    border-radius: $spacing-xs;
+    color: $color-text-primary;
+    font-weight: $font-weight-semibold;
+    text-align: center;
+
+    &--level-0 {
+      background: $color-fill;
+    }
+
+    &--level-1 {
+      background: rgb(#{$brand-rgb} / 20%);
+    }
+
+    &--level-2 {
+      background: rgb(#{$brand-rgb} / 45%);
+    }
+
+    &--level-3 {
+      background: rgb(#{$brand-rgb} / 70%);
+      color: $color-text-on-action;
+    }
+
+    &--level-4 {
+      background: $color-action-primary;
+      color: $color-text-on-action;
+    }
+  }
+}

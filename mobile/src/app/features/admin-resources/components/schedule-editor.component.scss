@@ -1,0 +1,194 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.schedule-editor {
+  @include stack($spacing-sm);
+
+  &__head {
+    @include stack($spacing-2xs);
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__hint {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  // La semana entera en una sola tarjeta, un día por fila.
+  &__days {
+    @include grouped-list;
+  }
+
+  &__save {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+// Un día por fila: arriba su nombre con "+ Tramo" y copiar, y debajo sus
+// tramos, uno por línea. Con una rejilla y no con un flex que se parte solo,
+// las dos horas se reparten el ancho a partes iguales y las líneas de todos
+// los días quedan alineadas entre sí.
+.schedule-day {
+  @include grouped-item;
+  @include stack($spacing-xs);
+
+  padding: $spacing-sm 0;
+
+  &__head {
+    @include row($spacing-xs);
+
+    justify-content: space-between;
+  }
+
+  &__name {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__actions {
+    @include row($spacing-2xs);
+  }
+
+  &__add {
+    display: flex;
+    align-items: center;
+    gap: $spacing-2xs;
+    min-height: $touch-target-min;
+    padding: 0 $spacing-sm;
+    border: none;
+    border-radius: $radius-full;
+    background: none;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    &--start {
+      align-self: flex-start;
+    }
+
+    &--end {
+      align-self: flex-end;
+    }
+  }
+
+  &__copy,
+  &__dismiss,
+  &__remove {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    font-size: $font-size-md;
+    cursor: pointer;
+
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__copy,
+  &__dismiss {
+    color: $color-text-secondary;
+  }
+
+  &__remove {
+    color: $color-danger;
+  }
+
+  &__entry {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+    gap: $spacing-xs;
+    align-items: center;
+  }
+
+  &__field {
+    min-width: 0;
+    padding: 0 $spacing-xs;
+    border-radius: $radius-sm;
+
+    @include well;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --padding-start: #{$spacing-xs};
+    --padding-end: #{$spacing-xs};
+
+    @include text-caret;
+
+    min-height: $touch-target-min;
+    font-size: $font-size-sm;
+  }
+
+  &__separator {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__closed {
+    margin: 0;
+    padding: 0 $spacing-xs $spacing-xs;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  // El hueco entre dos tramos, dicho con palabras: así el dueño ve que esa
+  // hora no se reserva y por qué.
+  &__gap {
+    margin: 0;
+    padding: 0 $spacing-xs;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__break {
+    @include stack($spacing-xs);
+
+    padding-top: $spacing-xs;
+  }
+
+  &__break-title {
+    padding-left: $spacing-xs;
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__error {
+    margin: 0;
+    padding: 0 $spacing-xs;
+    color: $color-danger;
+    font-size: $font-size-xs;
+  }
+}

@@ -1,0 +1,82 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.skeleton {
+  @include stack($spacing-sm);
+  // Aparece con un instante de retraso: si la respuesta llega enseguida, el
+  // hueco no llega a parpadear.
+  @include enter($duration-fast);
+
+  // Las cifras de un resumen van de dos en dos, como `.tiles` del panel.
+  &--tile {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-md;
+  }
+
+  // La misma rejilla que las horas de `app-slot-picker`.
+  &--slot {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax($width-slot-min, 1fr));
+    gap: $spacing-sm;
+  }
+
+  &__piece {
+    height: $spacing-md;
+    border-radius: $radius-sm;
+    overflow: hidden;
+    position: relative;
+
+    @include well;
+
+    &--row {
+      width: 100%;
+      height: 72px;
+      border-radius: $radius-md;
+    }
+
+    &--tile {
+      height: 96px;
+      border-radius: $radius-lg;
+    }
+
+    &--slot {
+      height: $touch-target-min;
+      border-radius: $radius-md;
+    }
+
+    // Una lista de texto no es un bloque uniforme: la última línea corta.
+    &--line:last-child {
+      width: 60%;
+    }
+
+    // El brillo que lo recorre es la única señal de movimiento; sin él, un
+    // relleno quieto parece un contenedor deshabilitado.
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(
+        100deg,
+        transparent 20%,
+        $color-shimmer 50%,
+        transparent 80%
+      );
+      transform: translateX(-100%);
+      animation: skeleton-sweep $duration-slow * 5 ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton__piece::after {
+    animation: none;
+    opacity: 0.5;
+  }
+}

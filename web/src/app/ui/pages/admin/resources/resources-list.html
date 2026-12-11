@@ -1,0 +1,164 @@
+<app-page-header
+  [title]="labelMany()"
+  [subtitle]="
+    showPlan()
+      ? 'Acomoda tus mesas como están en el local. Tus clientes eligen sobre este plano.'
+      : auth.vertical()?.resourceKind === 'TABLE'
+        ? 'Toca una mesa para ver y cambiar sus datos y lo que ofrece.'
+        : 'Cada ' + labelOne().toLowerCase() + ' tiene su horario, sus servicios y su agenda.'
+  "
+>
+  <div class="flex flex-wrap items-center gap-2">
+    @if (hasPlan()) {
+      <div role="group" aria-label="Vista" class="sc-card inline-flex gap-0.5 rounded-xl p-0.5">
+        <button
+          type="button"
+          class="cursor-pointer rounded-[0.6rem] px-3.5 py-1.5 text-sm font-semibold"
+          [class]="showPlan() ? 'text-ink-300' : 'bg-ink-500 text-white'"
+          [attr.aria-pressed]="!showPlan()"
+          (click)="setView('lista')"
+        >
+          Lista
+        </button>
+        <button
+          type="button"
+          class="cursor-pointer rounded-[0.6rem] px-3.5 py-1.5 text-sm font-semibold"
+          [class]="showPlan() ? 'bg-ink-500 text-white' : 'text-ink-300'"
+          [attr.aria-pressed]="showPlan()"
+          (click)="setView('plano')"
+        >
+          Plano
+        </button>
+      </div>
+    }
+    <!-- En el plano, el botón principal es Guardar: aquí queda en segundo plano. -->
+    <p-button
+      [label]="'Agregar ' + labelOne().toLowerCase()"
+      icon="pi pi-plus"
+      [outlined]="showPlan()"
+      (onClick)="openCreate()"
+    />
+  </div>
+</app-page-header>
+
+@if (showPlan()) {
+  <app-floor-plan-editor />
+} @else if (!catalog.loaded() && catalog.loading()) {
+  <app-skeleton [count]="4" height="4.5rem" />
+} @else if (catalog.failed()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="catalog.invalidate()" />
+  </app-empty-state>
+} @else if ((catalog.resources() ?? []).length === 0) {
+  <app-empty-state
+    [icon]="auth.vertical()?.icon ?? 'pi pi-users'"
+    [title]="'Aún no tienes ' + labelMany().toLowerCase()"
+    description="Da de alta al primero para poder recibir reservas."
+  >
+    <p-button [label]="'Agregar ' + labelOne()" icon="pi pi-plus" (onClick)="openCreate()" />
+  </app-empty-state>
+} @else {
+  <ul class="sc-group sc-stagger m-0 list-none p-0">
+    @for (resource of catalog.resources(); track resource.id) {
+      <li class="sc-enter" animate.leave="sc-leave">
+        <!-- Una mesa se abre en un diálogo sobre la lista; quien atiende, en su ficha. -->
+        <a
+          [routerLink]="resource.kind === 'TABLE' ? [] : ['/admin/recursos', resource.id]"
+          [queryParams]="resource.kind === 'TABLE' ? { mesa: resource.id } : {}"
+          class="sc-row py-3.5"
+        >
+          @if (auth.vertical()?.showsResourcePhoto) {
+            <app-avatar [name]="resource.name" [photo]="resource.photo" size="lg" />
+          } @else {
+            <span
+              class="bg-canvas text-ink-400 flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-xl"
+              ><i class="pi pi-table"></i
+            ></span>
+          }
+          <div class="min-w-0 flex-1">
+            <p class="text-ink-500 m-0 truncate font-semibold">{{ resource.name }}</p>
+            <p class="text-ink-300 m-0 truncate text-sm">
+              {{ resource.zone?.name || resource.description || kindLabels[resource.kind] }}
+              @if (resource.capacity) {
+                · {{ resource.capacity }} personas
+              }
+            </p>
+          </div>
+          <i class="pi pi-chevron-right text-ink-200 text-xs" aria-hidden="true"></i>
+        </a>
+      </li>
+    }
+  </ul>
+}
+
+<p-dialog
+  [visible]="createOpen()"
+  (visibleChange)="createOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [header]="'Agregar ' + labelOne()"
+  [style]="{ width: '26rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <form class="flex flex-col gap-4" (ngSubmit)="create()">
+    <div class="flex flex-col gap-1.5">
+      <label for="res-name">Nombre</label>
+      <input
+        pInputText
+        id="res-name"
+        name="name"
+        class="w-full"
+        maxlength="120"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+      />
+    </div>
+    @if (isTable()) {
+      <div class="flex flex-col gap-1.5">
+        <label for="res-zone">Zona <span class="text-ink-300">(opcional)</span></label>
+        <app-zone-picker inputId="res-zone" [(zoneId)]="zoneId" />
+      </div>
+    } @else {
+      <div class="flex flex-col gap-1.5">
+        <label for="res-desc">Especialidad (opcional)</label>
+        <input
+          pInputText
+          id="res-desc"
+          name="description"
+          class="w-full"
+          maxlength="160"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+        />
+      </div>
+    }
+    @if (isTable()) {
+      <div class="flex flex-col gap-1.5">
+        <label for="res-capacity">Capacidad (personas)</label>
+        <p-inputnumber
+          inputId="res-capacity"
+          name="capacity"
+          [ngModel]="capacity()"
+          (ngModelChange)="capacity.set($event)"
+          [min]="1"
+          [max]="500"
+          [showButtons]="true"
+          styleClass="w-full"
+        />
+      </div>
+    }
+    @if (isTable()) {
+      <p class="text-ink-300 text-sm">{{ scheduleNote() }}</p>
+    }
+    @if (errorKey(); as key) {
+      <p-message severity="error" [text]="key" />
+    }
+    <div class="flex justify-end gap-2">
+      <p-button type="button" label="Cancelar" [text]="true" (onClick)="createOpen.set(false)" />
+      <p-button type="submit" label="Crear" [disabled]="!canSubmit()" [loading]="busy()" />
+    </div>
+  </form>
+</p-dialog>
+
+<app-table-dialog [resourceId]="openTableId()" (closed)="closeTable()" />

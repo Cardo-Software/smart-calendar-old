@@ -1,0 +1,252 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.landing-page {
+  &__content {
+    --background: #{$color-surface};
+
+    @include page-column;
+  }
+}
+
+/*
+ * La cabecera de la portada: la marca, una línea en el color del giro y el
+ * titular con el título grande de iOS. Sin barra —es la portada—, así que
+ * aparta la barra de estado por su cuenta.
+ */
+.landing-hero {
+  @include stack($spacing-sm);
+
+  padding: calc(#{$spacing-lg} + var(--ion-safe-area-top, 0px)) $spacing-md
+    $spacing-lg;
+
+  &__brand {
+    @include row($spacing-sm);
+
+    margin-bottom: $spacing-sm;
+    color: $color-text-secondary;
+  }
+
+  &__mark {
+    @include accent-fill;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: $radius-sm;
+    font-size: $font-size-md;
+  }
+
+  &__name {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__eyebrow {
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__headline {
+    @include large-title;
+  }
+
+  &__text {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-md;
+    line-height: $line-height-md;
+  }
+}
+
+.landing-sheet {
+  @include stack($spacing-xl);
+
+  padding: 0 $spacing-md calc(#{$spacing-xl} + var(--ion-safe-area-bottom, 0px));
+}
+
+.landing-start {
+  @include stack($spacing-sm);
+
+  &__cta {
+    @include cta;
+  }
+
+  &__secondary {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+    font-weight: $font-weight-semibold;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__note {
+    margin: $spacing-xs 0 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+    text-align: center;
+  }
+
+  &__demo {
+    @include tappable;
+
+    min-height: $touch-target-min;
+    padding: 0 $spacing-md;
+    background: none;
+    border: none;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+.landing-section {
+  @include stack($spacing-sm);
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    letter-spacing: $letter-spacing-title;
+    line-height: $line-height-sm;
+  }
+
+  &__text {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+}
+
+.landing-verticals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm;
+  margin: $spacing-sm 0 0;
+  padding: 0;
+  list-style: none;
+
+  &__item {
+    @include card;
+    @include row($spacing-sm);
+
+    padding: $spacing-sm;
+  }
+
+  &__icon {
+    @include icon-tile(36px);
+
+    font-size: $font-size-md;
+  }
+
+  &__name {
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    line-height: $line-height-sm;
+  }
+}
+
+.landing-steps {
+  @include grouped-list;
+
+  margin-top: $spacing-sm;
+
+  &__item {
+    @include grouped-item;
+
+    display: flex;
+    gap: $spacing-md;
+    padding: $spacing-md 0;
+  }
+
+  &__number {
+    @include accent-fill;
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-bold;
+  }
+
+  &__body {
+    @include stack($spacing-2xs);
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__text {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+}
+
+.landing-features {
+  @include grouped-list;
+
+  margin-top: $spacing-sm;
+
+  &__item {
+    @include grouped-item;
+
+    display: flex;
+    gap: $spacing-md;
+    padding: $spacing-md 0;
+  }
+
+  &__icon {
+    @include icon-tile(36px);
+
+    border-radius: $radius-sm;
+    font-size: $font-size-lg;
+  }
+
+  &__body {
+    @include stack($spacing-2xs);
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__text {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+}
+
+.landing-footer {
+  color: $color-text-secondary;
+  font-size: $font-size-xs;
+  text-align: center;
+}

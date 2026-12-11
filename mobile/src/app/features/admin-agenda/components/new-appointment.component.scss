@@ -1,0 +1,170 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.new-appointment {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__head {
+    @include row($spacing-sm);
+
+    min-height: $touch-target-min;
+  }
+
+  &__back {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    border: none;
+    color: $color-text-secondary;
+    font-size: $font-size-lg;
+    cursor: pointer;
+
+    @include raised;
+    @include tappable;
+
+    border-radius: 50%;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  // Seguir con lo elegido al volver a un paso: el color del giro, porque se
+  // toca, pero sin fondo, que el botón principal de la pantalla es otro.
+  &__forward {
+    @include row($spacing-xs);
+    @include tappable;
+
+    justify-content: space-between;
+    min-height: $touch-target-min;
+    padding: 0 $spacing-md;
+    border: none;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+
+    @include raised;
+
+    border-radius: $radius-md;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__forward-label {
+    @include truncate;
+  }
+
+  // Lo ya elegido, para no perder el hilo al avanzar de paso.
+  &__trail {
+    @include row($spacing-xs);
+
+    flex: 1;
+    flex-wrap: wrap;
+    margin: 0;
+  }
+
+  // Pasar de los comensales al servicio: el único paso que no avanza al tocar.
+  &__next {
+    @include cta;
+  }
+
+  &__crumb {
+    @include truncate;
+
+    max-width: 100%;
+    padding: $spacing-2xs $spacing-sm;
+    background: $color-action-primary-tint;
+    border-radius: $radius-full;
+    color: $color-action-primary;
+    font-size: $font-size-xs;
+  }
+
+  &__search {
+    @include search-field;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  // Por qué no hay botón de alta: sin esto el mostrador lo buscaría.
+  &__hint {
+    @include row($spacing-xs);
+
+    align-items: flex-start;
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+
+    ion-icon {
+      flex: none;
+      font-size: $font-size-md;
+    }
+  }
+}
+
+.client-list {
+  @include grouped-list;
+
+  &__item,
+  &__empty {
+    @include grouped-item;
+  }
+
+  &__button {
+    @include row($spacing-md);
+    @include grouped-row;
+    @include tappable;
+
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    background: $color-surface-tint;
+    border-radius: 50%;
+    color: $color-action-primary;
+  }
+
+  &__info {
+    @include stack($spacing-2xs);
+
+    min-width: 0;
+  }
+
+  &__name {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__phone {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__empty {
+    padding: $spacing-lg;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+}

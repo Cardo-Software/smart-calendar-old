@@ -1,0 +1,130 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.opening-hours {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__hint {
+    margin: 0;
+    padding: 0 $spacing-xs;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__section {
+    @include stack($spacing-xs);
+  }
+
+  &__label {
+    @include section-label;
+  }
+
+  &__list {
+    @include grouped-list;
+  }
+
+  &__item {
+    @include grouped-item;
+  }
+
+  &__select,
+  &__toggle {
+    width: 100%;
+    min-height: $touch-target-min;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__select {
+    --placeholder-color: #{$color-text-secondary};
+  }
+
+  &__toggle {
+    padding: $spacing-sm 0;
+  }
+
+  // Una fila de Ajustes por zona: se toca para abrir la suya.
+  &__zone {
+    @include row($spacing-sm);
+    @include grouped-row;
+    @include tappable;
+
+    color: $color-text-primary;
+    cursor: pointer;
+
+    &--new {
+      color: $color-action-primary;
+      font-size: $font-size-md;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__zone-tile {
+    @include icon-tile(32px);
+
+    font-size: $font-size-md;
+  }
+
+  &__zone-text {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__zone-name {
+    font-size: $font-size-md;
+  }
+
+  &__zone-summary {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__zone-chevron {
+    flex: none;
+    color: $color-text-muted;
+  }
+
+  &__summary {
+    @include row($spacing-sm);
+
+    margin: 0;
+    padding: 0 $spacing-xs;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__summary-icon {
+    flex: none;
+    color: $color-action-primary;
+    font-size: $font-size-md;
+  }
+
+  &__error {
+    @include danger-notice;
+
+    text-align: center;
+  }
+
+  &__submit,
+  &__empty-action {
+    @include cta;
+  }
+
+  &__empty-action {
+    align-self: stretch;
+    margin-top: $spacing-sm;
+  }
+}

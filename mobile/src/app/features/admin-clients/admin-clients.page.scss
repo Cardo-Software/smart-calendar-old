@@ -1,0 +1,89 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.admin-clients-page {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__search {
+    @include search-field;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+.client-list {
+  @include grouped-list;
+
+  &__item {
+    @include grouped-item;
+  }
+
+  &__button {
+    @include row($spacing-md);
+    @include grouped-row;
+    @include tappable;
+
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__avatar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    background: $color-surface-tint;
+    border-radius: 50%;
+    color: $color-action-primary;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-bold;
+  }
+
+  &__info {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__phone {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  // Ficha sin cuenta: vino antes de que el negocio usara la app. No puede
+  // entrar a ver sus citas, y el mostrador conviene que lo sepa.
+  &__badge {
+    flex: none;
+    padding: $spacing-2xs $spacing-sm;
+    background: $color-fill;
+    border-radius: $radius-full;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__chevron {
+    flex: none;
+    color: $color-text-muted;
+  }
+}

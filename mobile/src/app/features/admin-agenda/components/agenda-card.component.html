@@ -1,0 +1,23 @@
+<button
+  class="agenda-card"
+  [class.agenda-card--cancelled]="appointment().status === 'CANCELLED'"
+  type="button"
+  (click)="opened.emit(appointment())"
+>
+  <span class="agenda-card__time">
+    <span class="agenda-card__start">{{ appointment().startTime }}</span>
+    <span class="agenda-card__end">{{ appointment().endTime }}</span>
+  </span>
+
+  <span class="agenda-card__body">
+    <span class="agenda-card__client">{{ appointment().client.name }}</span>
+    <span class="agenda-card__service">
+      {{ appointment().service.name }} · {{ appointment().resource.name }}
+    </span>
+  </span>
+
+  <app-status-tag
+    class="agenda-card__status"
+    [status]="appointment().status"
+  />
+</button>

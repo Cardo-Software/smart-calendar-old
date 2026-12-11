@@ -1,0 +1,40 @@
+@use 'src/theme/tokens' as *;
+
+// Un punto y la palabra, en el color del estado: sin cápsula de fondo, que en
+// una lista agrupada de filas blancas es una mancha por fila.
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: $spacing-xs;
+  font-size: $font-size-xs;
+  font-weight: $font-weight-medium;
+  white-space: nowrap;
+
+  &::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    background: currentcolor;
+    border-radius: $radius-full;
+  }
+
+  // Pendiente avisa, confirmada tranquiliza, cancelada cierra: el mismo
+  // criterio que usa el backend. Los dos últimos los pone el mostrador sobre
+  // una cita que ya pasó, así que no llaman la atención: son historia.
+  &--pending {
+    color: $color-warning;
+  }
+
+  &--confirmed {
+    color: $color-success;
+  }
+
+  &--cancelled {
+    color: $color-danger;
+  }
+
+  &--completed,
+  &--no_show {
+    color: $color-text-secondary;
+  }
+}

@@ -1,0 +1,35 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Como el "no hay contenido" de iOS: centrado, sin tarjeta, apoyado en el
+// fondo. Lo que falta no es un bloque más de la pantalla.
+.empty-state {
+  @include stack($spacing-sm);
+
+  align-items: center;
+  padding: $spacing-xl $spacing-md;
+  text-align: center;
+
+  &__icon {
+    @include icon-tile(56px);
+
+    margin-bottom: $spacing-xs;
+    font-size: $font-size-xl;
+  }
+
+  &__heading {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-bold;
+    text-wrap: balance;
+  }
+
+  &__message {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+    text-wrap: balance;
+  }
+}

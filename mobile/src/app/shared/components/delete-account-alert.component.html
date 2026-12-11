@@ -1,0 +1,16 @@
+<ion-alert
+  [isOpen]="isOpen()"
+  [header]="header()"
+  [message]="message()"
+  [inputs]="inputs()"
+  [buttons]="buttons()"
+  (didDismiss)="isOpen.set(false)"
+/>
+
+<ion-alert
+  [isOpen]="result() !== null"
+  [header]="result()?.header ?? ''"
+  [message]="result()?.message ?? ''"
+  [buttons]="resultButtons"
+  (didDismiss)="result.set(null)"
+/>

@@ -1,0 +1,46 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Las zonas como chips: en reposo, blancos sobre el gris; la elegida, en el
+// color del giro. «Nueva zona» va al final, con el color de lo que se toca.
+.zone-picker {
+  @include stack($spacing-xs);
+
+  &__chips {
+    @include row($spacing-sm);
+
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__chip {
+    @include row($spacing-xs);
+    @include raised;
+    @include tappable;
+
+    min-height: $touch-target-min;
+    padding: $spacing-sm $spacing-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-semibold;
+    cursor: pointer;
+
+    &--on {
+      @include selected;
+    }
+
+    &--new {
+      color: $color-action-primary;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}

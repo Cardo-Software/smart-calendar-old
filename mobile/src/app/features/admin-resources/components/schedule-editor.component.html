@@ -1,0 +1,167 @@
+@let words = wording();
+
+<section class="schedule-editor">
+  <header class="schedule-editor__head">
+    <h2 class="schedule-editor__title">{{ words.title }}</h2>
+    <p class="schedule-editor__hint">{{ words.hint }}</p>
+  </header>
+
+  <ul class="schedule-editor__days">
+    @for (day of days(); track day.weekday) {
+      <li class="schedule-day">
+        <div class="schedule-day__head">
+          <span class="schedule-day__name">{{ day.label }}</span>
+
+          <div class="schedule-day__actions">
+            <button
+              class="schedule-day__add"
+              type="button"
+              [attr.aria-label]="'Añadir ' + words.entry.toLowerCase() + ' al ' + day.label"
+              (click)="addEntry(day.weekday)"
+            >
+              <ion-icon name="add-outline" aria-hidden="true" />
+              {{ words.entry }}
+            </button>
+
+            @if (day.entries.length > 0 && day.weekday !== 0) {
+              <button
+                class="schedule-day__copy"
+                type="button"
+                [attr.aria-label]="'Copiar el horario del ' + day.label + ' de lunes a sábado'"
+                (click)="copyToWeek(day.weekday)"
+              >
+                <ion-icon name="copy-outline" aria-hidden="true" />
+              </button>
+            }
+          </div>
+        </div>
+
+        @for (entry of day.entries; track $index; let index = $index) {
+          @if (gapBefore(day, index); as gap) {
+            <p class="schedule-day__gap">
+              {{ words.gap }} de {{ gap.start }} a {{ gap.end }}
+            </p>
+          }
+
+          <div class="schedule-day__entry">
+            <div class="schedule-day__field">
+              <ion-input
+                class="schedule-day__input"
+                [attr.aria-label]="words.startLabel + ' del ' + day.label"
+                type="time"
+                [value]="entry.startTime"
+                (ionChange)="changeStart(day.weekday, index, $event)"
+              />
+            </div>
+
+            <span class="schedule-day__separator" aria-hidden="true">–</span>
+
+            <div class="schedule-day__field">
+              <ion-input
+                class="schedule-day__input"
+                [attr.aria-label]="words.endLabel + ' del ' + day.label"
+                type="time"
+                [value]="entry.endTime"
+                (ionChange)="changeEnd(day.weekday, index, $event)"
+              />
+            </div>
+
+            <button
+              class="schedule-day__remove"
+              type="button"
+              [attr.aria-label]="'Quitar ' + words.entry.toLowerCase() + ' del ' + day.label"
+              (click)="removeEntry(day.weekday, index)"
+            >
+              <ion-icon name="trash-outline" aria-hidden="true" />
+            </button>
+          </div>
+        } @empty {
+          <p class="schedule-day__closed">Cerrado</p>
+        }
+
+        @if (day.entries.length > 0) {
+          @let draft = breakDraft();
+
+          @if (draft?.weekday === day.weekday) {
+            <div
+              class="schedule-day__break"
+              role="group"
+              [attr.aria-label]="words.gap + ' del ' + day.label"
+            >
+              <span class="schedule-day__break-title">{{ words.gap }}</span>
+
+              <div class="schedule-day__entry">
+                <div class="schedule-day__field">
+                  <ion-input
+                    class="schedule-day__input"
+                    aria-label="Desde"
+                    type="time"
+                    [value]="draft?.start"
+                    (ionChange)="changeBreakStart($event)"
+                  />
+                </div>
+
+                <span class="schedule-day__separator" aria-hidden="true">–</span>
+
+                <div class="schedule-day__field">
+                  <ion-input
+                    class="schedule-day__input"
+                    aria-label="Hasta"
+                    type="time"
+                    [value]="draft?.end"
+                    (ionChange)="changeBreakEnd($event)"
+                  />
+                </div>
+
+                <button
+                  class="schedule-day__dismiss"
+                  type="button"
+                  aria-label="Cancelar"
+                  (click)="closeBreak()"
+                >
+                  <ion-icon name="close-outline" aria-hidden="true" />
+                </button>
+              </div>
+
+              @if (draft?.error; as error) {
+                <p class="schedule-day__error" role="alert">{{ error }}</p>
+              }
+
+              <button
+                class="schedule-day__add schedule-day__add--end"
+                type="button"
+                (click)="applyBreak()"
+              >
+                Poner {{ words.gap.toLowerCase() }}
+              </button>
+            </div>
+          } @else {
+            <button
+              class="schedule-day__add schedule-day__add--start"
+              type="button"
+              [attr.aria-label]="'Añadir ' + words.gap.toLowerCase() + ' el ' + day.label"
+              (click)="openBreak(day.weekday)"
+            >
+              <ion-icon name="add-outline" aria-hidden="true" />
+              {{ words.gap }}
+            </button>
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  <ion-button
+    class="schedule-editor__save"
+    expand="block"
+    fill="outline"
+    [disabled]="isSaving()"
+    (click)="submit()"
+  >
+    @if (isSaving()) {
+      <ion-spinner name="crescent" />
+    } @else {
+      {{ words.save }}
+    }
+  </ion-button>
+</section>

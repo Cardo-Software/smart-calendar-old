@@ -1,0 +1,249 @@
+<app-page-header
+  title="Analítica"
+  [subtitle]="rangeLabel() ? rangeLabel() + ' · comparado con ' + previousLabel() : null"
+/>
+
+<section class="sc-card mb-6 flex flex-wrap items-center gap-3 p-3 sm:p-4">
+  <p-selectbutton
+    [options]="periodOptions"
+    [ngModel]="period()"
+    (ngModelChange)="choosePeriod($event)"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+    ariaLabel="Período"
+  />
+  @if (period() === 'custom') {
+    <div class="flex flex-col gap-1">
+      <p-datepicker
+        [ngModel]="customDates()"
+        (ngModelChange)="chooseDates($event)"
+        selectionMode="range"
+        dateFormat="dd/mm/yy"
+        [readonlyInput]="true"
+        [showIcon]="true"
+        placeholder="Elige desde y hasta"
+        ariaLabel="Rango de fechas"
+      />
+      @if (rangeError(); as message) {
+        <small class="text-rose-700" role="alert">{{ message }}</small>
+      }
+    </div>
+  }
+</section>
+
+@if (loading()) {
+  <div class="flex flex-col gap-6" aria-busy="true" aria-label="Cargando la analítica">
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-5">
+      @for (tile of [0, 1, 2, 3, 4]; track tile) {
+        <div class="sc-skeleton h-[6.5rem]"></div>
+      }
+    </div>
+    <div class="sc-skeleton h-72 w-full"></div>
+    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div class="sc-skeleton h-64"></div>
+      <div class="sc-skeleton h-64"></div>
+    </div>
+  </div>
+} @else if (error()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="load()" />
+  </app-empty-state>
+} @else if (analytics(); as data) {
+  <div class="sc-enter flex flex-col gap-6">
+    <!-- 1. Resumen del período -->
+    <section aria-labelledby="summary-title">
+      <h2 id="summary-title" class="sr-only">Resumen del período</h2>
+      <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        @for (kpi of bookingKpis(); track kpi.label) {
+          <app-kpi-tile
+            [label]="kpi.label"
+            [value]="kpi.value"
+            [hint]="kpi.hint ?? null"
+            [change]="kpi.change"
+            [unit]="kpi.unit ?? '%'"
+            [goodWhen]="kpi.goodWhen ?? 'up'"
+          />
+        }
+      </div>
+    </section>
+
+    <!-- 5. Ingresos -->
+    @if (withRevenue()) {
+      <section aria-labelledby="revenue-title">
+        <div class="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+          <h2 id="revenue-title" class="text-ink-500 font-bold">Ingresos</h2>
+          <p class="text-ink-300 text-xs">
+            <i class="pi pi-info-circle mr-1" aria-hidden="true"></i>Estimados con los precios
+            actuales de tus servicios.
+          </p>
+        </div>
+        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          @for (kpi of revenueKpis(); track kpi.label) {
+            <app-kpi-tile
+              [label]="kpi.label"
+              [value]="kpi.value"
+              [hint]="kpi.hint ?? null"
+              [change]="kpi.change"
+              [goodWhen]="kpi.goodWhen ?? 'up'"
+            />
+          }
+        </div>
+      </section>
+    }
+
+    @if (!hasBookings()) {
+      <app-empty-state
+        icon="pi pi-chart-bar"
+        title="Sin reservas en este período"
+        description="Prueba con un período más largo."
+      />
+    } @else {
+      <!-- 2. Reservas en el tiempo -->
+      <section class="sc-card p-5" aria-labelledby="series-title">
+        <h2 id="series-title" class="text-ink-500 mb-3 font-bold">Reservas en el tiempo</h2>
+        <app-bookings-chart [series]="data.series" [granularity]="data.granularity" />
+      </section>
+
+      <div class="grid grid-cols-1 gap-6 xl:grid-cols-5">
+        <!-- 3. Horas y días pico -->
+        <section class="sc-card p-5 xl:col-span-3" aria-labelledby="heatmap-title">
+          <h2 id="heatmap-title" class="text-ink-500 font-bold">Horas y días pico</h2>
+          <p class="text-ink-300 mt-1 mb-3 text-xs">
+            Reservas no canceladas según su hora de inicio.
+          </p>
+          <app-busy-hours-heatmap [heatmap]="data.heatmap" />
+        </section>
+
+        <!-- 7. Servicios más pedidos -->
+        <section class="sc-card p-5 xl:col-span-2" aria-labelledby="services-title">
+          <h2 id="services-title" class="text-ink-500 mb-3 font-bold">Servicios más pedidos</h2>
+          @if (data.services.length === 0) {
+            <p class="sc-well text-ink-300 px-4 py-6 text-center text-sm">
+              Ningún servicio reservado en el período.
+            </p>
+          } @else {
+            <ol class="m-0 flex list-none flex-col gap-3 p-0">
+              @for (service of data.services; track service.serviceId) {
+                <li>
+                  <div class="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                    <span class="text-ink-500 truncate font-semibold">{{ service.name }}</span>
+                    <span class="text-ink-300 shrink-0 text-xs tabular-nums">
+                      {{ service.bookings }} reservas
+                      @if (service.revenue !== null) {
+                        · {{ formatMoney(service.revenue) }}
+                      }
+                    </span>
+                  </div>
+                  <div class="bg-ink-50 h-2 overflow-hidden rounded-full" aria-hidden="true">
+                    <div
+                      class="bg-primary h-full rounded-full"
+                      [style.width.%]="(service.bookings / topServiceBookings()) * 100"
+                    ></div>
+                  </div>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      </div>
+    }
+
+    <!-- 4 y 6. Ocupación y rendimiento por recurso -->
+    @if (data.resources.length > 0) {
+      <section class="sc-card overflow-hidden" aria-labelledby="resources-title">
+        <h2 id="resources-title" class="text-ink-500 px-5 pt-5 pb-3 font-bold">
+          Por {{ resourcesLabel().toLowerCase() }}
+        </h2>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[36rem] text-sm">
+            <thead>
+              <tr class="text-ink-300 border-line border-y text-left text-xs">
+                <th scope="col" class="px-5 py-2 font-semibold">Nombre</th>
+                <th scope="col" class="px-3 py-2 text-right font-semibold">Reservas</th>
+                <th scope="col" class="px-3 py-2 text-right font-semibold">Atendidas</th>
+                <th scope="col" class="px-3 py-2 text-right font-semibold">No-shows</th>
+                @if (withRevenue()) {
+                  <th scope="col" class="px-3 py-2 text-right font-semibold">Ingresos</th>
+                }
+                <th scope="col" class="w-48 px-5 py-2 font-semibold">Ocupación</th>
+              </tr>
+            </thead>
+            <tbody class="divide-line divide-y">
+              @for (row of data.resources; track row.resourceId) {
+                <tr>
+                  <th scope="row" class="text-ink-500 px-5 py-3 text-left font-semibold">
+                    {{ row.name }}
+                  </th>
+                  <td class="text-ink-400 px-3 py-3 text-right tabular-nums">{{ row.bookings }}</td>
+                  <td class="text-ink-400 px-3 py-3 text-right tabular-nums">
+                    {{ row.completed }}
+                  </td>
+                  <td class="text-ink-400 px-3 py-3 text-right tabular-nums">{{ row.noShow }}</td>
+                  @if (withRevenue()) {
+                    <td class="text-ink-400 px-3 py-3 text-right tabular-nums">
+                      {{ formatMoney(row.revenue ?? 0) }}
+                    </td>
+                  }
+                  <td class="px-5 py-3">
+                    @if (row.scheduledMinutes === 0) {
+                      <span class="text-ink-300 text-xs">Sin horario</span>
+                    } @else {
+                      <div class="flex items-center gap-2">
+                        <div class="bg-ink-50 h-2 flex-1 overflow-hidden rounded-full">
+                          <div
+                            class="bg-primary h-full rounded-full"
+                            [style.width.%]="occupancy(row.bookedMinutes, row.scheduledMinutes)"
+                          ></div>
+                        </div>
+                        <span
+                          class="text-ink-400 w-9 text-right text-xs font-semibold tabular-nums"
+                        >
+                          {{ occupancy(row.bookedMinutes, row.scheduledMinutes) }}%
+                        </span>
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </section>
+    }
+
+    <!-- 4. Ocupación por zona (restaurantes) -->
+    @if (data.zones.length > 0) {
+      <section class="sc-card p-5" aria-labelledby="zones-title">
+        <h2 id="zones-title" class="text-ink-500 mb-3 font-bold">Por zona</h2>
+        <ul class="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-3">
+          @for (zone of data.zones; track zone.zoneId ?? 'none') {
+            <li class="sc-well p-4">
+              <div class="mb-2 flex items-baseline justify-between gap-2">
+                <span class="text-ink-500 truncate text-sm font-semibold">{{ zone.name }}</span>
+                <span class="text-ink-300 shrink-0 text-xs tabular-nums"
+                  >{{ zone.bookings }} reservas</span
+                >
+              </div>
+              @if (zone.scheduledMinutes === 0) {
+                <p class="text-ink-300 text-xs">Sin horario</p>
+              } @else {
+                <div class="flex items-center gap-2">
+                  <div class="bg-ink-50 h-2 flex-1 overflow-hidden rounded-full">
+                    <div
+                      class="bg-primary h-full rounded-full"
+                      [style.width.%]="occupancy(zone.bookedMinutes, zone.scheduledMinutes)"
+                    ></div>
+                  </div>
+                  <span class="text-ink-400 w-9 text-right text-xs font-semibold tabular-nums">
+                    {{ occupancy(zone.bookedMinutes, zone.scheduledMinutes) }}%
+                  </span>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+}

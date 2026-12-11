@@ -1,0 +1,142 @@
+@if (loading()) {
+  <div class="flex flex-col gap-6">
+    <span class="neu-skeleton h-3 w-24 rounded-full"></span>
+
+    <div class="neu-card overflow-hidden rounded-2xl">
+      <span class="neu-skeleton block aspect-[16/9] w-full sm:aspect-[21/9]"></span>
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 md:p-6">
+        <div class="flex min-w-0 flex-1 flex-col gap-2">
+          <span class="neu-skeleton h-4 w-48 max-w-full rounded-full"></span>
+          <span class="neu-skeleton h-3 w-32 max-w-full rounded-full"></span>
+        </div>
+        <span class="neu-skeleton h-11 w-32 shrink-0 rounded-full"></span>
+      </div>
+    </div>
+
+    <app-skeleton-lines
+      class="grid grid-cols-1 gap-4 sm:grid-cols-2 [&>span]:aspect-[16/10] [&>span]:h-auto"
+      [count]="4"
+    />
+  </div>
+} @else if (errorMessage()) {
+  <div class="neu-card rounded-2xl p-6 text-center text-sm text-brand-navy-300">
+    {{ errorMessage() }}
+  </div>
+} @else if (barber(); as barber) {
+  <div class="flex flex-col gap-6">
+    <button
+      type="button"
+      class="text-brand-navy-300 hover:text-brand-navy-500 flex w-fit cursor-pointer items-center gap-1 border-none bg-transparent p-0 text-sm"
+      (click)="goBack()"
+    >
+      <i class="pi pi-arrow-left"></i> Barberos
+    </button>
+
+    <div class="neu-card overflow-hidden rounded-2xl">
+      <div class="surface-tint relative aspect-[16/9] w-full sm:aspect-[21/9]">
+        @if (barber.photo) {
+          <img [src]="barber.photo" alt="" class="h-full w-full object-cover" />
+        } @else {
+          <div class="flex h-full w-full items-center justify-center">
+            <span
+              class="bg-primary text-primary-contrast flex h-20 w-20 items-center justify-center rounded-full text-3xl font-semibold"
+            >
+              {{ initials(barber.name) }}
+            </span>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-4 p-4 md:p-6">
+        <div class="min-w-0 flex-1">
+          <h1 class="text-brand-navy-500 truncate text-lg font-semibold sm:text-xl">
+            {{ barber.name }}
+          </h1>
+          <p class="text-brand-navy-300 truncate text-sm">{{ barber.specialty || 'Barbero' }}</p>
+
+          @if (nextAvailable() === undefined) {
+            <p class="text-brand-navy-200 mt-1 text-xs">Buscando horario…</p>
+          } @else if (nextAvailableLabel(); as label) {
+            <p class="text-primary-600 mt-1 flex items-center gap-1 text-xs font-medium">
+              <i class="pi pi-clock"></i> Próxima cita disponible: {{ label }}
+            </p>
+          } @else {
+            <p class="text-brand-navy-200 mt-1 text-xs">Sin horario disponible</p>
+          }
+        </div>
+
+        <p-button
+          label="Agendar"
+          icon="pi pi-calendar-plus"
+          (onClick)="bookingDialogVisible.set(true)"
+          styleClass="w-full sm:w-auto"
+        />
+      </div>
+    </div>
+
+    <section class="flex flex-col gap-4">
+      <h2 class="text-brand-navy-500 flex items-center gap-2 text-base font-semibold">
+        <i class="pi pi-images text-primary-500"></i> Trabajos de {{ barber.name }}
+      </h2>
+
+      @if (portfolioLoading()) {
+        <p class="text-brand-navy-300 text-sm">Cargando…</p>
+      } @else if (portfolio().length === 0) {
+        <div class="neu-card rounded-2xl p-6 text-center text-sm text-brand-navy-300">
+          Este barbero todavía no publicó fotos de su trabajo.
+        </div>
+      } @else {
+        <div class="flex flex-col gap-3">
+          @for (item of portfolio(); track item.id) {
+            <div class="neu-card grid grid-cols-2 overflow-hidden rounded-2xl">
+              <div class="relative aspect-square w-full overflow-hidden">
+                <p-image
+                  [src]="item.beforePhoto"
+                  alt="Antes"
+                  [preview]="true"
+                  imageClass="h-full w-full object-cover cursor-zoom-in"
+                  styleClass="block h-full w-full"
+                />
+                <span
+                  class="bg-brand-navy-500/80 pointer-events-none absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-xs font-medium text-white"
+                >
+                  Antes
+                </span>
+              </div>
+              <div class="border-surface-200 relative aspect-square w-full overflow-hidden border-l">
+                <p-image
+                  [src]="item.afterPhoto"
+                  alt="Después"
+                  [preview]="true"
+                  imageClass="h-full w-full object-cover cursor-zoom-in"
+                  styleClass="block h-full w-full"
+                />
+                <span
+                  class="bg-primary/90 pointer-events-none absolute bottom-2 left-2 rounded-full px-2 py-0.5 text-xs font-medium text-primary-contrast"
+                >
+                  Después
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
+    </section>
+  </div>
+}
+
+<p-dialog
+  header="Reserva tu cita"
+  [(visible)]="bookingDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <app-booking-form
+    [requireClientPicker]="false"
+    [lockedBarberId]="barberId"
+    (created)="onAppointmentCreated($event)"
+  />
+</p-dialog>

@@ -1,0 +1,171 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.booking-page {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  &__loading {
+    margin: 0;
+  }
+
+  &__continue {
+    @include cta;
+  }
+
+  &__restart {
+    --color: #{$color-action-primary};
+
+    min-height: $touch-target-min;
+    font-size: $font-size-sm;
+  }
+}
+
+.booking-schedule {
+  @include stack($spacing-lg);
+}
+
+// El resumen, como una lista agrupada de iOS: el dato a la izquierda, lo
+// elegido a la derecha y el botón de confirmar debajo, fuera de la tarjeta.
+.booking-summary {
+  @include stack($spacing-lg);
+
+  &__list {
+    @include card;
+
+    padding: 0 $spacing-md;
+    margin: 0;
+  }
+
+  &__row {
+    @include row($spacing-md);
+    @include grouped-item;
+
+    justify-content: space-between;
+    min-height: $touch-target-min;
+    padding: $spacing-sm 0;
+  }
+
+  &__term {
+    color: $color-text-secondary;
+    font-size: $font-size-md;
+  }
+
+  &__value {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  &__confirm {
+    @include cta;
+  }
+}
+
+.booking-done {
+  @include stack($spacing-sm);
+
+  align-items: center;
+  padding: $spacing-xl $spacing-lg;
+  text-align: center;
+
+  @include card;
+  @include enter;
+
+  // El sello llega con un pequeño rebote, justo después de la tarjeta.
+  &__icon {
+    font-size: $spacing-2xl;
+
+    @include pop;
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    letter-spacing: $letter-spacing-title;
+  }
+
+  &__detail {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__note {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__again {
+    --border-radius: #{$radius-md};
+    --box-shadow: none;
+
+    align-self: stretch;
+    min-height: $touch-target-min;
+    margin-top: $spacing-md;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+/*
+ * La hoja que pide cuenta al confirmar. Sólo la ve un visitante, y por eso no
+ * se parece a los pasos del asistente: es lo único que hay en pantalla.
+ */
+.booking-prompt {
+  /*
+   * Del alto de lo que lleva, y abierta del todo (breakpoint 1). Con un
+   * porcentaje fijo de la pantalla, en un teléfono bajo "iniciar sesión"
+   * quedaba fuera y sólo se veía "Crear cuenta".
+   */
+  --height: auto;
+  --background: #{$color-surface-card};
+  --border-radius: #{$radius-xl};
+
+  &__body {
+    @include stack($spacing-sm);
+
+    padding: $spacing-lg $spacing-md;
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-bold;
+  }
+
+  &__text {
+    margin: 0 0 $spacing-sm;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__cta {
+    @include cta;
+  }
+
+  &__secondary {
+    --color: #{$color-action-primary};
+
+    min-height: $touch-target-min;
+    font-size: $font-size-sm;
+  }
+}

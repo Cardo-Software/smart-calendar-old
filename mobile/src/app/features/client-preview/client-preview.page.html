@@ -1,0 +1,47 @@
+<div class="client-preview">
+  <section
+    id="client-preview-bar"
+    class="client-preview-bar"
+    aria-labelledby="client-preview-title"
+  >
+    <span class="client-preview-bar__badge">
+      <ion-icon
+        [name]="isSignedIn() ? 'person-circle-outline' : 'eye-outline'"
+        aria-hidden="true"
+      />
+    </span>
+
+    <!-- Anuncia el cambio de sesión a quien no ve la barra. -->
+    <div class="client-preview-bar__text" aria-live="polite">
+      <p id="client-preview-title" class="client-preview-bar__title">
+        Vista de cliente
+      </p>
+      <p class="client-preview-bar__hint">{{ hint() }}</p>
+    </div>
+
+    <button
+      class="client-preview-bar__exit"
+      type="button"
+      aria-label="Salir de la vista de cliente"
+      (click)="exit()"
+    >
+      <ion-icon name="close-outline" aria-hidden="true" />
+      Salir
+    </button>
+  </section>
+
+  <div class="client-preview__stage">
+    <ion-router-outlet />
+  </div>
+
+  <!-- Justo debajo de la barra: es ella la que explica lo que no pasó. -->
+  <ion-toast
+    [isOpen]="notice() !== null"
+    [message]="notice() ?? ''"
+    [duration]="3200"
+    icon="information-circle-outline"
+    position="top"
+    positionAnchor="client-preview-bar"
+    (didDismiss)="dismissNotice()"
+  />
+</div>

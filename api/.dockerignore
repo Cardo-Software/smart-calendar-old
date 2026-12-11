@@ -1,0 +1,20 @@
+.git
+.gitlab-ci.yml
+.vscode
+.idea
+.claude
+.codegraph
+node_modules
+dist
+coverage
+.npm
+# Las migraciones se aplican a mano con `npm run db:migrate` (deploy/README.md):
+# la imagen no las necesita.
+database
+test
+npm-debug.log*
+*.log
+.DS_Store
+# Los secretos de runtime nunca entran en la imagen.
+.env
+.env.*

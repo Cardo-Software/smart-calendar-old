@@ -1,0 +1,99 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.bookings-chart {
+  @include stack($spacing-sm);
+
+  &__legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: $spacing-xs $spacing-md;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__legend-item {
+    @include row($spacing-xs);
+
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: $radius-full;
+  }
+
+  &__bars {
+    display: flex;
+    align-items: flex-end;
+    gap: $spacing-2xs;
+    height: 160px;
+    margin: 0;
+    padding: 0;
+    border-bottom: 1px solid $color-separator;
+    list-style: none;
+  }
+
+  &__bar {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-width: 0;
+    height: 100%;
+  }
+
+  // De abajo arriba, en el orden de la leyenda.
+  &__stack {
+    display: flex;
+    flex-direction: column-reverse;
+    overflow: hidden;
+    border-radius: $spacing-xs $spacing-xs 0 0;
+  }
+
+  &__segment {
+    display: block;
+  }
+
+  &__swatch,
+  &__segment {
+    &--completed {
+      background: $color-success;
+    }
+
+    &--upcoming {
+      background: $color-action-primary;
+    }
+
+    &--no-show {
+      background: $color-warning;
+    }
+
+    &--cancelled {
+      background: $color-fill;
+    }
+  }
+
+  &__axis {
+    display: flex;
+    gap: $spacing-2xs;
+  }
+
+  &__tick {
+    flex: 1;
+    min-width: 0;
+    overflow: visible;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+    white-space: nowrap;
+  }
+
+  &__scale {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}

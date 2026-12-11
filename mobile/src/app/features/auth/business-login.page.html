@@ -1,0 +1,139 @@
+<ion-content class="auth-page__content">
+  <div class="auth-page">
+    <header class="auth-brand">
+      <span class="auth-brand__mark">
+        <ion-icon name="storefront-outline" aria-hidden="true" />
+      </span>
+      <span class="auth-brand__name">Panel del negocio</span>
+    </header>
+
+    @if (codeSentTo(); as email) {
+      <section class="auth-card">
+        <app-otp-step
+          [email]="email"
+          (verified)="onVerified()"
+        />
+        <p class="auth-card__alternative">
+          <button
+            class="auth-card__link auth-card__link--button"
+            type="button"
+            (click)="backToLogin()"
+          >
+            Usar otro correo
+          </button>
+        </p>
+      </section>
+    } @else {
+      <section class="auth-card">
+        <h1 class="auth-card__title">Entra a tu panel</h1>
+        <p class="auth-card__subtitle">
+          @if (mode() === 'code') {
+            Con el correo de la cuenta que administra el local. Te mandamos un
+            código para entrar.
+          } @else {
+            Con el correo y la contraseña que te pusiste.
+          }
+        </p>
+
+        <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
+          <div class="auth-form__field">
+            <ion-input
+              class="auth-form__input"
+              formControlName="email"
+              labelPlacement="stacked"
+              type="email"
+              inputmode="email"
+              autocomplete="email"
+              autocapitalize="off"
+              spellcheck="false"
+              [enterkeyhint]="mode() === 'password' ? 'next' : 'send'"
+              (keydown.enter)="focusPassword($event)"
+            >
+              <span class="field-label" slot="label">Correo</span>
+            </ion-input>
+          </div>
+
+          @if (mode() === 'password') {
+            <div class="auth-form__field auth-form__field--with-action">
+              <ion-input
+                #passwordInput
+                class="auth-form__input"
+                formControlName="password"
+                labelPlacement="stacked"
+                [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="current-password"
+                autocapitalize="off"
+                spellcheck="false"
+                enterkeyhint="go"
+              >
+                <span class="field-label" slot="label">Contraseña</span>
+              </ion-input>
+              <button
+                class="auth-form__reveal"
+                type="button"
+                [attr.aria-label]="
+                  showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'
+                "
+                [attr.aria-pressed]="showPassword()"
+                (click)="togglePassword()"
+              >
+                <ion-icon
+                  [name]="showPassword() ? 'eye-off-outline' : 'eye-outline'"
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+          }
+
+          @if (errorMessage(); as message) {
+            <ion-note class="auth-form__error" role="alert" color="danger">
+              {{ message }}
+            </ion-note>
+          }
+
+          <ion-button
+            class="auth-form__submit"
+            type="submit"
+            expand="block"
+            [disabled]="isSubmitting()"
+          >
+            @if (isSubmitting()) {
+              <ion-spinner name="crescent" />
+            } @else if (mode() === 'code') {
+              Enviarme un código
+            } @else {
+              Entrar al panel
+            }
+          </ion-button>
+
+          <p class="auth-form__switch">
+            @if (mode() === 'code') {
+              <button
+                class="auth-card__link auth-card__link--button"
+                type="button"
+                (click)="switchMode('password')"
+              >
+                Entrar con contraseña
+              </button>
+            } @else {
+              <button
+                class="auth-card__link auth-card__link--button"
+                type="button"
+                (click)="switchMode('code')"
+              >
+                Entrar con un código
+              </button>
+            }
+          </p>
+        </form>
+
+        <p class="auth-card__alternative">
+          ¿Aún no tienes tu negocio aquí?
+          <a class="auth-card__link" routerLink="/registrar-negocio">
+            Crear mi negocio
+          </a>
+        </p>
+      </section>
+    }
+  </div>
+</ion-content>

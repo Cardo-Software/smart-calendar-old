@@ -1,0 +1,194 @@
+<section
+  class="flex h-full min-h-[30rem] flex-col lg:max-h-[46rem]"
+  aria-label="Asistente de diseño"
+>
+  <!-- Encabezado -->
+  <header class="border-line flex items-center gap-3 border-b px-4 py-3">
+    <span
+      class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--p-primary-50)] text-[var(--p-primary-700)]"
+      aria-hidden="true"
+    >
+      <i class="pi pi-sparkles text-sm"></i>
+    </span>
+    <div class="min-w-0 flex-1">
+      <h3 class="text-ink-500 m-0 text-sm font-bold">Diseñar con IA</h3>
+      <p class="text-ink-300 m-0 truncate text-xs">{{ planLabel() }}</p>
+    </div>
+    @if (messages().length > 0) {
+      <p-button
+        icon="pi pi-refresh"
+        [text]="true"
+        [rounded]="true"
+        severity="secondary"
+        size="small"
+        ariaLabel="Empezar de nuevo"
+        [disabled]="busy()"
+        (onClick)="restart()"
+      />
+    }
+    <p-button
+      icon="pi pi-times"
+      [text]="true"
+      [rounded]="true"
+      severity="secondary"
+      size="small"
+      ariaLabel="Cerrar el asistente"
+      (onClick)="closed.emit()"
+    />
+  </header>
+
+  <!-- Conversación -->
+  <div
+    #scroller
+    class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-4"
+    aria-live="polite"
+  >
+    <div
+      class="bg-canvas text-ink-500 max-w-[92%] self-start rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm"
+    >
+      Cuéntame cómo es <strong>{{ planLabel() }}</strong
+      >: medidas aproximadas, cuántas mesas y de cuántas personas, y dónde están la entrada, la
+      barra, la cocina y los baños. Yo armo el plano y tú decides si lo guardas.
+    </div>
+
+    @if (messages().length === 0) {
+      <div class="flex flex-col gap-2">
+        <p class="text-ink-300 m-0 text-xs font-semibold">Por ejemplo</p>
+        @for (example of examples; track example) {
+          <button
+            type="button"
+            class="sc-choice text-ink-400 justify-start px-3 py-2 text-left text-xs leading-snug"
+            (click)="useExample(example)"
+          >
+            {{ example }}
+          </button>
+        }
+      </div>
+    }
+
+    @for (message of messages(); track $index; let i = $index) {
+      @if (message.role === 'user') {
+        <div
+          class="sc-enter text-ink-500 max-w-[92%] self-end rounded-2xl rounded-tr-sm bg-[var(--p-primary-50)] px-3.5 py-2.5 text-sm whitespace-pre-line"
+        >
+          {{ message.text }}
+        </div>
+      } @else {
+        <div class="sc-enter flex max-w-[92%] flex-col gap-2 self-start">
+          @if (message.text) {
+            <div
+              class="bg-canvas text-ink-500 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm whitespace-pre-line"
+            >
+              {{ message.text }}
+            </div>
+          }
+
+          @if (message.proposal; as proposal) {
+            <div class="border-line flex flex-col gap-2.5 rounded-2xl border bg-white p-3">
+              <div class="flex items-start gap-2.5">
+                <i class="pi pi-map text-ink-300 mt-0.5 text-sm" aria-hidden="true"></i>
+                <div class="min-w-0">
+                  <p class="text-ink-500 m-0 text-sm font-semibold">Plano propuesto</p>
+                  <p class="text-ink-300 m-0 text-xs">{{ summary(proposal) }}</p>
+                </div>
+              </div>
+
+              @if (message.issues?.length) {
+                <div class="rounded-lg bg-amber-50 px-2.5 py-2 text-xs text-amber-900">
+                  <p class="m-0 font-semibold">Revisa antes de guardar:</p>
+                  <ul class="m-0 mt-1 flex list-disc flex-col gap-0.5 pl-4">
+                    @for (issue of message.issues; track issue) {
+                      <li>{{ issue }}</li>
+                    }
+                  </ul>
+                </div>
+              }
+
+              @if (appliedAt() === i && !applying()) {
+                <p
+                  class="m-0 flex items-start gap-2 text-xs font-medium text-[var(--p-primary-800)]"
+                >
+                  <i class="pi pi-check-circle mt-0.5" aria-hidden="true"></i>
+                  Está en el plano sin guardar. Muévelo a tu gusto y pulsa «Guardar plano».
+                </p>
+              } @else {
+                <p-button
+                  [label]="appliedAt() === i ? 'Poniéndolo en el plano…' : 'Ver en el plano'"
+                  icon="pi pi-arrow-right"
+                  iconPos="right"
+                  size="small"
+                  styleClass="w-full"
+                  [loading]="applying() && appliedAt() === i"
+                  [disabled]="applying()"
+                  (onClick)="applyAt(i)"
+                />
+              }
+            </div>
+          }
+        </div>
+      }
+    }
+
+    @if (busy()) {
+      <div
+        class="bg-canvas text-ink-300 flex items-center gap-2 self-start rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm"
+        role="status"
+      >
+        <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+        Pensando en tu plano… puede tardar unos segundos.
+      </div>
+    }
+
+    @if (errorText(); as text) {
+      <div class="flex flex-col items-start gap-2">
+        <p-message severity="error" [text]="text" styleClass="w-full" />
+        @if (error()?.code !== 'FLOOR_PLAN_ASSISTANT_UNAVAILABLE') {
+          <p-button
+            label="Reintentar"
+            icon="pi pi-refresh"
+            [text]="true"
+            size="small"
+            (onClick)="retry()"
+          />
+        }
+      </div>
+    }
+  </div>
+
+  <!-- Escribir -->
+  <form class="border-line flex flex-col gap-2 border-t p-3" (ngSubmit)="send()">
+    @if (full()) {
+      <p class="text-ink-400 m-0 text-xs">
+        La conversación ya es muy larga. Empieza de nuevo para seguir; lo que está en el plano se
+        queda.
+      </p>
+    }
+    <div class="flex items-end gap-2">
+      <label for="assistant-text" class="sr-only">Describe tu restaurante</label>
+      <textarea
+        #box
+        pTextarea
+        id="assistant-text"
+        name="text"
+        rows="3"
+        class="min-h-[4.5rem] w-full resize-none text-sm"
+        placeholder="Describe tu restaurante o pide un cambio…"
+        [maxlength]="maxText"
+        [disabled]="full()"
+        [ngModel]="text()"
+        (ngModelChange)="text.set($event)"
+        (keydown)="onKeydown($event)"
+      ></textarea>
+      <p-button
+        type="submit"
+        icon="pi pi-send"
+        [rounded]="true"
+        ariaLabel="Enviar"
+        [disabled]="!canSend()"
+      />
+    </div>
+    <p class="text-ink-300 m-0 text-[0.7rem]">
+      Enter envía · Shift + Enter, salto de línea. Nada se guarda hasta que pulses «Guardar plano».
+    </p>
+  </form>
+</section>

@@ -1,0 +1,71 @@
+<app-page-header
+  title="Clientes"
+  subtitle="Las personas que se han registrado en tu página para reservar."
+/>
+
+<div class="mb-4">
+  <span class="relative block">
+    <i class="pi pi-search text-ink-300 absolute top-1/2 left-3.5 -translate-y-1/2"></i>
+    <input
+      pInputText
+      type="search"
+      class="w-full pl-10"
+      placeholder="Buscar por nombre, teléfono o correo"
+      (input)="onSearchInput($any($event.target).value)"
+    />
+  </span>
+</div>
+
+@if (loading()) {
+  <app-skeleton [count]="6" height="4rem" />
+} @else if (error()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="load()" />
+  </app-empty-state>
+} @else if (page(); as page) {
+  @if (page.items.length === 0) {
+    <app-empty-state
+      icon="pi pi-address-book"
+      [title]="search() ? 'Sin resultados' : 'Aún no tienes clientes'"
+      [description]="
+        search() ? null : 'Aparecerán aquí cuando se registren desde tu página pública.'
+      "
+    />
+  } @else {
+    <ul class="sc-group sc-stagger m-0 list-none p-0">
+      @for (client of page.items; track client.id) {
+        <li class="sc-enter">
+          <a [routerLink]="['/admin/clientes', client.id]" class="sc-row py-3.5">
+            <app-avatar [name]="client.name" />
+            <div class="min-w-0 flex-1">
+              <p class="text-ink-500 m-0 truncate font-semibold">{{ client.name }}</p>
+              <p class="text-ink-300 m-0 truncate text-sm">
+                {{ client.phone }}
+                @if (client.email) {
+                  · {{ client.email }}
+                }
+              </p>
+            </div>
+            @if (client.hasAccess) {
+              <span
+                class="bg-primary-50 text-primary-700 inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold"
+                ><i class="pi pi-mobile text-[0.65rem]" aria-hidden="true"></i
+                ><span class="max-sm:sr-only">Con cuenta</span></span
+              >
+            }
+            <i class="pi pi-chevron-right text-ink-200 text-xs" aria-hidden="true"></i>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (page.total > pageSize) {
+      <p-paginator
+        class="mt-4 block"
+        [first]="offset()"
+        [rows]="pageSize"
+        [totalRecords]="page.total"
+        (onPageChange)="onPage($event)"
+      />
+    }
+  }
+}

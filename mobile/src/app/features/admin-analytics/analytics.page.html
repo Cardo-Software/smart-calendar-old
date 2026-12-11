@@ -1,0 +1,231 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        aria-label="Volver al inicio"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Analítica</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="analytics-page__content page-content">
+  <div class="analytics-page">
+    <ion-segment
+      class="analytics-period"
+      [value]="preset()"
+      (ionChange)="choosePreset($event)"
+      aria-label="Período"
+    >
+      @for (option of presets; track option.value) {
+      <ion-segment-button
+        class="analytics-period__option"
+        [value]="option.value"
+      >
+        {{ option.label }}
+      </ion-segment-button>
+      }
+    </ion-segment>
+
+    @if (isLoading()) {
+    <div class="analytics-page__skeleton" role="status">
+      <app-skeleton [count]="4" variant="tile" />
+      <app-skeleton [count]="3" variant="row" />
+      <span class="u-visually-hidden">Cargando la analítica</span>
+    </div>
+    } @else if (errorMessage(); as message) {
+    <ion-note class="analytics-page__error" role="alert" color="danger">
+      {{ message }}
+    </ion-note>
+    } @else if (analytics(); as data) {
+    <p class="analytics-page__range">
+      {{ rangeLabel() }} · frente al período anterior
+    </p>
+
+    <!-- 1. Resumen del período -->
+    <section class="kpi-grid" aria-label="Resumen del período">
+      @for (item of bookingKpis(); track item.label) {
+      <div class="kpi-grid__item">
+        <span class="kpi-grid__label">{{ item.label }}</span>
+        <span class="kpi-grid__value">{{ item.value }}</span>
+        @if (item.change !== null) {
+        <span class="kpi-grid__change kpi-grid__change--{{ changeTone(item) }}">
+          <ion-icon [name]="changeIcon(item)" aria-hidden="true" />
+          {{ changeText(item) }}
+          <span class="u-visually-hidden">frente al período anterior</span>
+        </span>
+        } @if (item.hint) {
+        <span class="kpi-grid__hint">{{ item.hint }}</span>
+        }
+      </div>
+      }
+    </section>
+
+    <!-- 5. Ingresos -->
+    @if (withRevenue()) {
+    <section class="analytics-section">
+      <h2 class="analytics-page__heading">Ingresos</h2>
+      <div class="kpi-grid">
+        @for (item of revenueKpis(); track item.label) {
+        <div class="kpi-grid__item">
+          <span class="kpi-grid__label">{{ item.label }}</span>
+          <span class="kpi-grid__value">{{ item.value }}</span>
+          @if (item.change !== null) {
+          <span
+            class="kpi-grid__change kpi-grid__change--{{ changeTone(item) }}"
+          >
+            <ion-icon [name]="changeIcon(item)" aria-hidden="true" />
+            {{ changeText(item) }}
+            <span class="u-visually-hidden">frente al período anterior</span>
+          </span>
+          } @if (item.hint) {
+          <span class="kpi-grid__hint">{{ item.hint }}</span>
+          }
+        </div>
+        }
+      </div>
+      <p class="analytics-page__note">
+        <ion-icon name="information-circle-outline" aria-hidden="true" />
+        Estimados con los precios actuales de tus servicios.
+      </p>
+    </section>
+    } @if (!hasBookings()) {
+    <app-empty-state
+      icon="bar-chart-outline"
+      heading="Sin reservas en este período"
+      message="Prueba con un período más largo."
+    />
+    } @else {
+    <!-- 2. Reservas en el tiempo -->
+    <section class="analytics-section">
+      <h2 class="analytics-page__heading">Reservas en el tiempo</h2>
+      <div class="analytics-section__card">
+        <app-bookings-chart
+          [series]="data.series"
+          [granularity]="data.granularity"
+        />
+      </div>
+    </section>
+
+    <!-- 3. Horas y días pico -->
+    <section class="analytics-section">
+      <h2 class="analytics-page__heading">Horas y días pico</h2>
+      <div class="analytics-section__card">
+        <app-busy-hours-heatmap [heatmap]="data.heatmap" />
+      </div>
+    </section>
+    }
+
+    <!-- 4 y 6. Ocupación y rendimiento por recurso -->
+    @if (data.resources.length > 0) {
+    <section class="analytics-section">
+      <h2 class="analytics-page__heading">Por {{ resourcesLabel() }}</h2>
+      <ul class="ranking">
+        @for (row of data.resources; track row.resourceId) {
+        <li class="ranking__item">
+          <div class="ranking__head">
+            <span class="ranking__name">{{ row.name }}</span>
+            <span class="ranking__figure">
+              @if (row.scheduledMinutes === 0) { Sin horario } @else { {{
+              occupancy(row.bookedMinutes, row.scheduledMinutes) }}% }
+            </span>
+          </div>
+          <div
+            class="ranking__bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="
+                    occupancy(row.bookedMinutes, row.scheduledMinutes)
+                  "
+            [attr.aria-label]="'Ocupación de ' + row.name"
+          >
+            <span
+              class="ranking__fill"
+              [style.width.%]="
+                      occupancy(row.bookedMinutes, row.scheduledMinutes)
+                    "
+            ></span>
+          </div>
+          <p class="ranking__stats">
+            {{ row.bookings }} reservas · {{ row.completed }} atendidas · {{
+            row.noShow }} no-shows @if (withRevenue()) { · {{ price(row.revenue)
+            }} }
+          </p>
+        </li>
+        }
+      </ul>
+    </section>
+    }
+
+    <!-- 4. Por zona (restaurantes) -->
+    @if (data.zones.length > 0) {
+    <section class="analytics-section">
+      <h2 class="analytics-page__heading">Por zona</h2>
+      <ul class="ranking">
+        @for (zone of data.zones; track zone.zoneId ?? 'none') {
+        <li class="ranking__item">
+          <div class="ranking__head">
+            <span class="ranking__name">{{ zone.name }}</span>
+            <span class="ranking__figure">
+              @if (zone.scheduledMinutes === 0) { Sin horario } @else { {{
+              occupancy(zone.bookedMinutes, zone.scheduledMinutes) }}% }
+            </span>
+          </div>
+          <div
+            class="ranking__bar"
+            role="progressbar"
+            aria-valuemin="0"
+            aria-valuemax="100"
+            [attr.aria-valuenow]="
+                    occupancy(zone.bookedMinutes, zone.scheduledMinutes)
+                  "
+            [attr.aria-label]="'Ocupación de ' + zone.name"
+          >
+            <span
+              class="ranking__fill"
+              [style.width.%]="
+                      occupancy(zone.bookedMinutes, zone.scheduledMinutes)
+                    "
+            ></span>
+          </div>
+          <p class="ranking__stats">{{ zone.bookings }} reservas</p>
+        </li>
+        }
+      </ul>
+    </section>
+    }
+
+    <!-- 7. Servicios más pedidos -->
+    @if (data.services.length > 0) {
+    <section class="analytics-section">
+      <h2 class="analytics-page__heading">Servicios más pedidos</h2>
+      <ul class="ranking">
+        @for (service of data.services; track service.serviceId) {
+        <li class="ranking__item">
+          <div class="ranking__head">
+            <span class="ranking__name">{{ service.name }}</span>
+            <span class="ranking__figure">
+              {{ service.bookings }} reservas @if (service.revenue !== null) { ·
+              {{ price(service.revenue) }} }
+            </span>
+          </div>
+          <div class="ranking__bar" aria-hidden="true">
+            <span
+              class="ranking__fill"
+              [style.width.%]="
+                      (service.bookings / topServiceBookings()) * 100
+                    "
+            ></span>
+          </div>
+        </li>
+        }
+      </ul>
+    </section>
+    } }
+  </div>
+</ion-content>

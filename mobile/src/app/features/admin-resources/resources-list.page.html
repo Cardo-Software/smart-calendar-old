@@ -1,0 +1,269 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>{{ vertical().resourceMany }}</ion-title>
+    @if (isOwner()) {
+      <ion-buttons slot="end">
+        <ion-button
+          class="page-header__action"
+          [attr.aria-label]="vertical().resourceNew"
+          (click)="openCreate()"
+        >
+          <ion-icon slot="icon-only" name="add-outline" />
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="resources-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        {{ vertical().resourceMany }}
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="resources-page">
+    @if (isLoading()) {
+      <app-skeleton [count]="4" variant="row" />
+    } @else if (resources().length === 0) {
+      <app-empty-state
+        [icon]="vertical().icon"
+        [heading]="'Todavía no hay ' + resourceManyLower()"
+        [message]="'Sin ' + resourceManyLower() + ' no se puede agendar.'"
+      >
+        @if (isOwner()) {
+          <ion-button
+            class="resources-page__empty-action"
+            expand="block"
+            (click)="openCreate()"
+          >
+            {{ vertical().resourceNew }}
+          </ion-button>
+        }
+      </app-empty-state>
+    } @else {
+      @if (asksZone()) {
+        <ion-segment
+          class="resources-view"
+          [value]="view()"
+          (ionChange)="changeView($event)"
+        >
+          <ion-segment-button class="resources-view__option" value="lista">
+            Lista
+          </ion-segment-button>
+          <ion-segment-button class="resources-view__option" value="plano">
+            Plano
+          </ion-segment-button>
+        </ion-segment>
+      }
+
+      @if (view() === 'plano') {
+        @if (plans(); as plans) {
+          <app-floor-plan-view [plans]="plans" (tablePick)="openTable($event)" />
+        } @else if (plansError(); as message) {
+          <ion-note class="resources-page__error" role="alert" color="danger">
+            {{ message }}
+          </ion-note>
+        } @else {
+          <app-skeleton [count]="1" variant="tile" />
+        }
+      } @else {
+      <ul class="resource-list">
+        @for (resource of resources(); track resource.id) {
+          <li class="resource-list__item" animate.leave="resource-list__item--leaving">
+            <button
+              class="resource-list__button"
+              type="button"
+              (click)="openResource(resource)"
+            >
+              @if (resource.photo; as photo) {
+                <img class="resource-list__photo" [src]="photo" alt="" />
+              } @else {
+                <span class="resource-list__photo resource-list__photo--empty">
+                  {{ initials(resource.name) }}
+                </span>
+              }
+
+              <span class="resource-list__info">
+                <span class="resource-list__name">{{ resource.name }}</span>
+                <span class="resource-list__specialty">
+                  {{
+                    resource.zone?.name ||
+                      resource.description ||
+                      'Sin ' + vertical().resourceDescriptionLabel.toLowerCase()
+                  }}
+                  @if (resource.capacity) {
+                    · {{ resource.capacity }}
+                    {{ resource.capacity === 1 ? 'persona' : 'personas' }}
+                  }
+                </span>
+              </span>
+
+              <ion-icon
+                class="resource-list__chevron"
+                name="chevron-forward-outline"
+                aria-hidden="true"
+              />
+            </button>
+          </li>
+        }
+      </ul>
+      }
+    }
+
+    @if (errorMessage() && !isCreating()) {
+      <ion-note class="resources-page__error" role="alert" color="danger">
+        {{ errorMessage() }}
+      </ion-note>
+    }
+  </div>
+
+  <ion-modal
+    class="resource-create"
+    [isOpen]="isCreating()"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="[0, 0.7, 1]"
+    [expandToScroll]="false"
+    (didDismiss)="onCreateDismissed()"
+  >
+    <ng-template>
+      <ion-header class="page-header">
+        <ion-toolbar class="page-header__toolbar">
+          <ion-buttons slot="start">
+            <ion-button class="page-header__action" (click)="closeCreate()">
+              Cancelar
+            </ion-button>
+          </ion-buttons>
+          <ion-title>{{ vertical().resourceNew }}</ion-title>
+          <ion-buttons slot="end">
+            <ion-button
+              class="page-header__action page-header__save"
+              strong
+              [disabled]="isSaving()"
+              [attr.aria-busy]="isSaving() || null"
+              (click)="submit()"
+            >
+              <span
+                class="page-header__save-label"
+                [class.page-header__save-label--hidden]="isSaving()"
+              >
+                Agregar
+              </span>
+              @if (isSaving()) {
+                <ion-spinner class="page-header__save-spinner" name="crescent" />
+                <span class="u-visually-hidden">Guardando</span>
+              }
+            </ion-button>
+          </ion-buttons>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="resource-create__content">
+        <form class="resource-create__form" [formGroup]="form" (ngSubmit)="submit()">
+          <div class="resource-create__field">
+            <ion-input
+              class="resource-create__input"
+              formControlName="name"
+              labelPlacement="stacked"
+              type="text"
+              autocapitalize="words"
+              enterkeyhint="next"
+            >
+              <span class="field-label" slot="label">Nombre</span>
+            </ion-input>
+          </div>
+
+          @if (asksZone()) {
+            <section class="resource-create__zone">
+              <h2 class="resource-create__label">Zona (opcional)</h2>
+              <app-zone-picker
+                [zones]="zones()"
+                [zoneId]="zoneId()"
+                (zoneIdChange)="zoneId.set($event)"
+                (created)="addZone($event)"
+              />
+            </section>
+          } @else {
+          <div class="resource-create__field">
+            <ion-input
+              class="resource-create__input"
+              formControlName="description"
+              labelPlacement="stacked"
+              type="text"
+              [placeholder]="vertical().resourceDescriptionExample"
+              enterkeyhint="done"
+            >
+              <span class="field-label" slot="label">
+                {{ vertical().resourceDescriptionLabel }} (opcional)
+              </span>
+            </ion-input>
+          </div>
+          }
+
+          @if (asksCapacity()) {
+            <div class="resource-create__capacity">
+              <app-capacity-stepper
+                formControlName="capacity"
+                inputId="resource-create-capacity"
+              />
+              @if (isCapacityMissing()) {
+                <ion-note
+                  class="resource-create__field-error"
+                  role="alert"
+                  color="danger"
+                >
+                  Indica cuántas personas caben en la
+                  {{ vertical().resourceOne.toLowerCase() }}.
+                </ion-note>
+              }
+            </div>
+          }
+
+          @if (errorMessage(); as message) {
+            <ion-note class="resource-create__error" role="alert" color="danger">
+              {{ message }}
+            </ion-note>
+          }
+
+          <p class="resource-create__hint">{{ createHint() }}</p>
+        </form>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!--
+    Se abre a dos tercios, con la lista asomando detrás: es una mesa de la
+    lista, no otra pantalla. Se puede subir del todo; sin `expandToScroll`
+    lo de abajo (la baja) se alcanza desplazando dentro de la hoja.
+  -->
+  <ion-modal
+    class="table-modal"
+    [isOpen]="isTableOpen()"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="[0, 0.7, 1]"
+    [expandToScroll]="false"
+    (didDismiss)="onTableDismissed()"
+  >
+    <ng-template>
+      @if (tableId(); as id) {
+        <app-table-sheet
+          [resourceId]="id"
+          (closed)="closeTable()"
+          (saved)="onTableSaved($event)"
+          (archived)="onTableArchived($event)"
+          (openHours)="openOpeningHours()"
+        />
+      }
+    </ng-template>
+  </ion-modal>
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2200"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

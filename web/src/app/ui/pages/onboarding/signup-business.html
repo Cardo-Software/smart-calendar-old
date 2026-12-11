@@ -1,0 +1,276 @@
+<div class="flex min-h-dvh flex-col">
+  <header class="mx-auto flex w-full max-w-3xl items-center justify-between px-4 py-4 md:px-8">
+    <app-brand-logo />
+    <a
+      routerLink="/login"
+      class="text-ink-400 hover:text-ink-500 text-sm font-semibold no-underline"
+      >Ya tengo cuenta</a
+    >
+  </header>
+
+  <main class="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 px-4 pb-16 md:px-8">
+    @if (sentTo(); as sentEmail) {
+      <section class="sc-card mx-auto mt-6 flex w-full max-w-md flex-col gap-4 p-6 sm:p-8">
+        <app-otp-step [email]="sentEmail" (verified)="onVerified($event)" />
+        <p-button
+          label="Corregir el correo"
+          [text]="true"
+          styleClass="w-full"
+          (onClick)="sentTo.set(null)"
+        />
+      </section>
+    } @else {
+      <!-- Progreso: los pasos a los que ya se puede ir se tocan para saltar ahí -->
+      <ol class="flex items-center gap-2 text-xs font-semibold" aria-label="Pasos del alta">
+        @for (s of steps; track s) {
+          <li class="flex items-center gap-2">
+            <button
+              type="button"
+              class="flex items-center gap-2 rounded-lg border-none bg-transparent p-1 font-semibold disabled:cursor-default"
+              [class]="step() >= s ? 'text-primary-600' : 'text-ink-200'"
+              [class.cursor-pointer]="s !== step() && canReach(s)"
+              [disabled]="s === step() || !canReach(s)"
+              [attr.aria-current]="s === step() ? 'step' : null"
+              (click)="goTo(s)"
+            >
+              <span
+                class="flex h-6 w-6 items-center justify-center rounded-full border text-[0.7rem]"
+                [class]="
+                  step() >= s
+                    ? 'border-primary-600 bg-primary-600 text-white'
+                    : canReach(s)
+                      ? 'border-primary-600 text-primary-600'
+                      : 'border-line-strong'
+                "
+                >{{ s }}</span
+              >
+              <span class="hidden sm:inline">{{ stepLabels[s] }}</span>
+            </button>
+            @if (s < 3) {
+              <span class="bg-line h-px w-6 sm:w-10" aria-hidden="true"></span>
+            }
+          </li>
+        }
+      </ol>
+
+      <!-- Paso 1: giro -->
+      @if (step() === 1) {
+        <section class="flex flex-col gap-4">
+          <div>
+            <h1 class="text-ink-500 text-2xl font-bold tracking-tight">
+              ¿Qué tipo de negocio tienes?
+            </h1>
+            <p class="text-ink-300 mt-1 text-sm">
+              Con esto adaptamos el vocabulario y las opciones: profesionales o mesas, portafolio,
+              comensales.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+            @for (vertical of verticals; track vertical.type) {
+              <button
+                type="button"
+                class="sc-card sc-card-hover flex cursor-pointer flex-col items-start gap-3 p-4 text-left"
+                [class.ring-2]="businessType() === vertical.type"
+                [class.ring-primary]="businessType() === vertical.type"
+                [attr.aria-pressed]="businessType() === vertical.type"
+                (click)="pickType(vertical.type)"
+              >
+                <span
+                  class="bg-primary-50 text-primary-600 flex h-10 w-10 items-center justify-center rounded-xl text-lg"
+                  ><i [class]="vertical.icon"></i
+                ></span>
+                <span class="text-ink-500 text-sm font-semibold">{{ vertical.name }}</span>
+                <span class="text-ink-300 text-xs">{{ typeHints[vertical.type] }}</span>
+              </button>
+            }
+          </div>
+          <div class="flex justify-end">
+            <p-button
+              label="Continuar"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              [disabled]="!businessType()"
+              (onClick)="goTo(2)"
+            />
+          </div>
+        </section>
+      }
+
+      <!-- Paso 2: negocio -->
+      @if (step() === 2) {
+        <section class="sc-card flex flex-col gap-5 p-6">
+          <div>
+            <h1 class="text-ink-500 text-2xl font-bold tracking-tight">Cuéntanos de tu negocio</h1>
+            <p class="text-ink-300 mt-1 text-sm">
+              Podrás cambiar todo esto después desde el panel.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="ob-name">Nombre del negocio</label>
+            <input
+              pInputText
+              id="ob-name"
+              class="w-full"
+              maxlength="120"
+              [ngModel]="businessName()"
+              (ngModelChange)="businessName.set($event)"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="ob-slug">Dirección pública</label>
+            <div class="border-line flex items-center overflow-hidden rounded-xl border bg-white">
+              <span
+                class="bg-canvas text-ink-300 border-line border-r px-3 py-2.5 text-sm whitespace-nowrap"
+                >/n/</span
+              >
+              <input
+                id="ob-slug"
+                class="text-ink-500 w-full min-w-0 border-none bg-transparent px-3 py-2.5 text-sm outline-none"
+                maxlength="60"
+                [ngModel]="suggestedSlug()"
+                (ngModelChange)="onSlugInput($event)"
+              />
+            </div>
+            @if (fieldError()['slug'] || error()?.code === 'BUSINESS_SLUG_TAKEN') {
+              <p class="text-xs text-red-600">Esa dirección ya está en uso. Elige otra.</p>
+            } @else {
+              <p class="text-ink-300 text-xs">
+                Tus clientes reservarán en smartcalendar.lol/n/tu-direccion. Sólo minúsculas,
+                números y guiones.
+              </p>
+            }
+          </div>
+
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="flex flex-col gap-1.5">
+              <label for="ob-tz">Zona horaria</label>
+              <p-select
+                inputId="ob-tz"
+                [options]="timezones"
+                optionLabel="label"
+                optionValue="value"
+                [ngModel]="timezone()"
+                (ngModelChange)="timezone.set($event)"
+                styleClass="w-full"
+                [filter]="true"
+              />
+            </div>
+            <div class="flex flex-col gap-1.5">
+              <label for="ob-phone">Teléfono (opcional)</label>
+              <input
+                pInputText
+                id="ob-phone"
+                class="w-full"
+                inputmode="tel"
+                [ngModel]="phone()"
+                (ngModelChange)="phone.set($event)"
+              />
+              @if (fieldError()['phone']) {
+                <p class="text-xs text-red-600">De 8 a 15 dígitos, con + opcional.</p>
+              }
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="ob-address">Dirección (opcional)</label>
+            <input
+              pInputText
+              id="ob-address"
+              class="w-full"
+              maxlength="255"
+              [ngModel]="address()"
+              (ngModelChange)="address.set($event)"
+            />
+          </div>
+
+          <div class="flex justify-between">
+            <p-button label="Volver" [text]="true" icon="pi pi-arrow-left" (onClick)="goTo(1)" />
+            <p-button
+              label="Continuar"
+              icon="pi pi-arrow-right"
+              iconPos="right"
+              [disabled]="!canContinueStep2()"
+              (onClick)="goTo(3)"
+            />
+          </div>
+        </section>
+      }
+
+      <!-- Paso 3: cuenta -->
+      @if (step() === 3) {
+        <form #form="ngForm" class="sc-card flex flex-col gap-5 p-6" (ngSubmit)="submit(form)">
+          <div>
+            <h1 class="text-ink-500 text-2xl font-bold tracking-tight">Crea tu cuenta de dueño</h1>
+            <p class="text-ink-300 mt-1 text-sm">
+              Con ella entras al panel y administras tu negocio.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label for="ob-owner">Tu nombre</label>
+            <input
+              pInputText
+              id="ob-owner"
+              name="ownerName"
+              class="w-full"
+              maxlength="120"
+              required
+              minlength="2"
+              #ownerNameField="ngModel"
+              [ngModel]="ownerName()"
+              (ngModelChange)="ownerName.set($event)"
+            />
+            @if (ownerNameField.invalid && ownerNameField.touched) {
+              <p class="text-xs text-red-600">Escribe tu nombre.</p>
+            }
+          </div>
+          <div class="flex flex-col gap-1.5">
+            <label for="ob-email">Correo electrónico</label>
+            <input
+              pInputText
+              id="ob-email"
+              name="email"
+              type="email"
+              class="w-full"
+              autocomplete="email"
+              required
+              email
+              #emailField="ngModel"
+              [ngModel]="email()"
+              (ngModelChange)="email.set($event)"
+            />
+            @if (fieldError()['email'] || (emailField.invalid && emailField.touched)) {
+              <p class="text-xs text-red-600">Escribe un correo válido.</p>
+            }
+          </div>
+          <p class="text-ink-300 -mt-2 text-xs">
+            Con él entras: te mandamos un código para confirmarlo. La contraseña es opcional y te la
+            puedes poner luego en Mi negocio.
+          </p>
+
+          @if (errorKey(); as key) {
+            <p-message severity="error" [text]="key" />
+          }
+
+          <div class="flex justify-between">
+            <p-button
+              type="button"
+              label="Volver"
+              [text]="true"
+              icon="pi pi-arrow-left"
+              (onClick)="goTo(2)"
+            />
+            <p-button
+              type="submit"
+              label="Crear mi negocio"
+              icon="pi pi-check"
+              [loading]="submitting()"
+            />
+          </div>
+        </form>
+      }
+    }
+  </main>
+</div>

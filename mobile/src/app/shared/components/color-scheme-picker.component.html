@@ -1,0 +1,25 @@
+<section class="color-scheme-picker">
+  <span class="color-scheme-picker__title">Apariencia</span>
+
+  <ion-segment
+    class="color-scheme-picker__segment"
+    aria-label="Apariencia"
+    [value]="preference()"
+    (ionChange)="choose($event)"
+  >
+    @for (option of options; track option.value) {
+      <ion-segment-button
+        class="color-scheme-picker__option"
+        layout="icon-top"
+        [value]="option.value"
+      >
+        <ion-icon [name]="option.icon" aria-hidden="true" />
+        <ion-label>{{ option.label }}</ion-label>
+      </ion-segment-button>
+    }
+  </ion-segment>
+
+  <small class="color-scheme-picker__hint">
+    Automático cambia junto con el modo de tu teléfono.
+  </small>
+</section>

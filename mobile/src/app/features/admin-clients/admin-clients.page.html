@@ -1,0 +1,77 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>Clientes</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="admin-clients-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        Clientes
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="admin-clients-page">
+    <ion-searchbar
+      class="admin-clients-page__search"
+      placeholder="Buscar por nombre, teléfono o correo"
+      [debounce]="300"
+      (ionInput)="onSearch($event)"
+    />
+
+    @if (isLoading()) {
+      <app-skeleton [count]="5" variant="row" />
+    } @else if (clients().length === 0) {
+      @if (searchTerm()) {
+        <app-empty-state
+          icon="search-outline"
+          heading="Ningún cliente coincide con la búsqueda"
+          message="Prueba con parte del nombre, el teléfono o el correo."
+        />
+      } @else {
+        <app-empty-state
+          icon="people-outline"
+          heading="Todavía no hay clientes"
+          message="Aparecerán aquí en cuanto se registren en la app."
+        />
+      }
+    } @else {
+      <ul class="client-list">
+        @for (client of clients(); track client.id) {
+          <li class="client-list__item">
+            <button
+              class="client-list__button"
+              type="button"
+              (click)="openClient(client.id)"
+            >
+              <span class="client-list__avatar">{{ initials(client.name) }}</span>
+
+              <span class="client-list__info">
+                <span class="client-list__name">{{ client.name }}</span>
+                <span class="client-list__phone">{{ client.phone }}</span>
+              </span>
+
+              @if (!client.hasAccess) {
+                <span class="client-list__badge">Sin cuenta</span>
+              }
+
+              <ion-icon
+                class="client-list__chevron"
+                name="chevron-forward-outline"
+                aria-hidden="true"
+              />
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    @if (errorMessage(); as message) {
+      <ion-note class="admin-clients-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+  </div>
+</ion-content>

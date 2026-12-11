@@ -1,0 +1,244 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>Mi perfil</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="profile-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        Mi perfil
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="profile-page">
+    @if (user(); as account) {
+      <section class="profile-account">
+        <span class="profile-account__avatar">
+          <ion-icon name="person-outline" aria-hidden="true" />
+        </span>
+        <span class="profile-account__username">{{ account.name }}</span>
+        <span class="profile-account__role">
+          {{ account.kind === 'ACCOUNT' ? 'Cuenta del negocio' : 'Cliente' }}
+        </span>
+      </section>
+    }
+
+    @if (isLoading()) {
+      <app-skeleton [count]="4" />
+    } @else {
+      <form class="profile-form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="profile-form__field">
+          <ion-input
+            class="profile-form__input"
+            formControlName="name"
+            labelPlacement="stacked"
+            type="text"
+            inputmode="text"
+            autocomplete="name"
+            autocapitalize="words"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Nombre</span>
+          </ion-input>
+        </div>
+
+        <div class="profile-phone">
+          <span class="profile-phone__label">Teléfono</span>
+          <div class="profile-phone__row">
+            <div class="profile-form__field profile-phone__code">
+              <ion-select
+                class="profile-phone__select"
+                formControlName="dialCode"
+                aria-label="Lada"
+                interface="action-sheet"
+                [interfaceOptions]="{ header: 'Lada' }"
+              >
+                @for (code of dialCodes; track code.value) {
+                  <ion-select-option [value]="code.value">
+                    {{ code.label }}
+                  </ion-select-option>
+                }
+              </ion-select>
+            </div>
+
+            <div class="profile-form__field profile-phone__number">
+              <ion-input
+                class="profile-form__input"
+                formControlName="phone"
+                aria-label="Número de teléfono"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel-national"
+                maxlength="10"
+                enterkeyhint="next"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div class="profile-form__field">
+          <ion-input
+            class="profile-form__input"
+            formControlName="email"
+            labelPlacement="stacked"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="tucorreo@ejemplo.com"
+            enterkeyhint="done"
+          >
+            <span class="field-label" slot="label">Correo</span>
+          </ion-input>
+        </div>
+
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <small class="profile-form__hint profile-form__hint--error">
+            Escribe un correo válido.
+          </small>
+        } @else if (isEmailUnverified()) {
+          <div class="profile-form__verify" role="status">
+            <span>
+              <strong>Sin confirmar.</strong> Escribe el código que te mandamos
+              a {{ profile()?.email }} para recibir los avisos de tus citas.
+            </span>
+            <div class="profile-form__verify-row">
+              <div class="profile-form__field profile-form__verify-field">
+                <ion-input
+                  class="profile-form__input"
+                  [formControl]="code"
+                  aria-label="Código del correo"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  placeholder="123456"
+                  enterkeyhint="done"
+                  (ionInput)="onCodeInput($event)"
+                  (keydown.enter)="$event.preventDefault(); verifyEmail()"
+                />
+              </div>
+              <ion-button
+                class="profile-form__verify-submit"
+                fill="outline"
+                [disabled]="isVerifying() || code.invalid"
+                (click)="verifyEmail()"
+              >
+                @if (isVerifying()) {
+                  <ion-spinner name="crescent" />
+                } @else {
+                  Confirmar
+                }
+              </ion-button>
+            </div>
+            @if (verifyError(); as message) {
+              <span class="profile-form__verify-error" role="alert">
+                {{ message }}
+              </span>
+            }
+            @if (isResent()) {
+              <span class="profile-form__verify-done">
+                Listo, te mandamos uno nuevo.
+              </span>
+            } @else {
+              <button
+                class="profile-form__verify-action"
+                type="button"
+                [disabled]="isResending()"
+                (click)="resendVerification()"
+              >
+                Reenviar código
+              </button>
+            }
+          </div>
+        } @else {
+          <small class="profile-form__hint">
+            Con él entras, y te avisamos si confirman, reagendan o cancelan tu
+            cita.
+          </small>
+        }
+
+        @if (errorMessage(); as message) {
+          <ion-note class="profile-form__error" role="alert" color="danger">
+            {{ message }}
+          </ion-note>
+        }
+
+        <ion-button
+          class="profile-form__submit"
+          type="submit"
+          expand="block"
+          [disabled]="isSaving()"
+        >
+          @if (isSaving()) {
+            <ion-spinner name="crescent" />
+          } @else {
+            Guardar cambios
+          }
+        </ion-button>
+      </form>
+    }
+
+    @if (!isPreview() && profile()) {
+      <app-password-section
+        [hasPassword]="hasPassword()"
+        [request]="changePassword"
+        (saved)="onPasswordSaved()"
+      />
+    }
+
+    <app-color-scheme-picker />
+
+    <ion-button
+      class="profile-page__logout"
+      expand="block"
+      fill="clear"
+      color="danger"
+      (click)="logout()"
+    >
+      <ion-icon slot="start" name="log-out-outline" aria-hidden="true" />
+      Cerrar sesión
+    </ion-button>
+
+    @if (!isPreview()) {
+      <button
+        class="profile-page__delete"
+        type="button"
+        (click)="isDeleteAlertOpen.set(true)"
+      >
+        Eliminar mi cuenta
+      </button>
+    }
+  </div>
+
+  <ion-alert
+    [isOpen]="isLogoutAlertOpen()"
+    header="Cerrar sesión"
+    message="¿Quieres cerrar tu sesión?"
+    [buttons]="logoutButtons"
+    (didDismiss)="isLogoutAlertOpen.set(false)"
+  />
+
+  <app-delete-account-alert
+    [(isOpen)]="isDeleteAlertOpen"
+    [message]="
+      'Se borrarán tu nombre, teléfono y correo en este negocio, y se cancelarán tus citas próximas. No se puede deshacer.' +
+      (hasPassword() ? ' Escribe tu contraseña para continuar.' : '')
+    "
+    confirmLabel="Eliminar mi cuenta"
+    [requiresPassword]="hasPassword()"
+    [request]="requestDeletion"
+    (deleted)="onDeleted()"
+  />
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2200"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

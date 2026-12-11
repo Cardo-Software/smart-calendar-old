@@ -1,0 +1,158 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.resources-page {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__empty-action {
+    @include cta;
+
+    align-self: stretch;
+    margin-top: $spacing-sm;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+.resources-view {
+  @include segment;
+
+  &__option {
+    @include segment-option;
+  }
+}
+
+.resource-list {
+  @include grouped-list;
+
+  // Las filas entran una tras otra; al refrescar sólo entra la que es nueva.
+  &__item {
+    @include grouped-item;
+    @include enter-staggered;
+
+    &--leaving {
+      @include leave;
+    }
+  }
+
+  &__button {
+    @include row($spacing-md);
+    @include grouped-row;
+    @include tappable;
+
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__photo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+
+    &--empty {
+      background: $color-surface-tint;
+      color: $color-action-primary;
+      font-size: $font-size-sm;
+      font-weight: $font-weight-bold;
+    }
+  }
+
+  &__info {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__specialty {
+    @include truncate;
+
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__chevron {
+    flex: none;
+    color: $color-text-muted;
+  }
+}
+
+.resource-create {
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__form {
+    @include stack($spacing-md);
+
+    padding: $spacing-md;
+  }
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__capacity {
+    @include stack($spacing-xs);
+  }
+
+  &__zone {
+    @include stack($spacing-xs);
+  }
+
+  &__label {
+    @include section-label;
+  }
+
+  &__field-error {
+    padding-inline: $spacing-sm;
+    font-size: $font-size-xs;
+  }
+
+  &__hint {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}

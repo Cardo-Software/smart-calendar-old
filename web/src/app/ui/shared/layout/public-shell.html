@@ -1,0 +1,97 @@
+<div class="flex min-h-dvh flex-col">
+  <header class="bg-card/85 border-line sticky top-0 z-10 border-b backdrop-blur">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 md:px-8">
+      <div class="flex min-w-0 items-center gap-3">
+        <app-brand-logo [link]="'/n/' + slug()" [compact]="true" />
+        @if (store.business(); as business) {
+          <a [routerLink]="['/n', slug()]" class="text-ink-500 truncate font-semibold no-underline">
+            {{ business.name }}
+          </a>
+        }
+      </div>
+
+      <nav class="flex items-center gap-1 sm:gap-2">
+        @if (clientHere()) {
+          <a
+            [routerLink]="['/n', slug(), 'mis-reservas']"
+            routerLinkActive="text-primary-700 bg-primary-50"
+            class="text-ink-400 hover:text-ink-500 hidden rounded-xl px-3 py-2 text-sm font-semibold no-underline sm:inline"
+          >
+            Mis reservas
+          </a>
+          <a
+            [routerLink]="['/n', slug(), 'perfil']"
+            routerLinkActive="ring-primary-300 ring-2"
+            class="rounded-full no-underline"
+            aria-label="Mi perfil"
+          >
+            <app-avatar [name]="auth.user()?.name ?? '?'" size="sm" />
+          </a>
+          <button
+            type="button"
+            class="text-ink-300 hover:text-ink-500 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border-none bg-transparent"
+            (click)="logout()"
+            aria-label="Cerrar sesión"
+          >
+            <i class="pi pi-sign-out"></i>
+          </button>
+        } @else {
+          <a
+            [routerLink]="['/n', slug(), 'login']"
+            class="text-ink-400 hover:text-ink-500 rounded-xl px-2 py-2 text-sm font-semibold whitespace-nowrap no-underline sm:px-3"
+          >
+            Iniciar sesión
+          </a>
+          <a
+            [routerLink]="['/n', slug(), 'registro']"
+            class="bg-primary hover:bg-primary-700 rounded-xl px-3 py-2 text-sm font-semibold whitespace-nowrap text-white no-underline transition-colors sm:px-4"
+          >
+            Crear cuenta
+          </a>
+        }
+      </nav>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-5xl flex-1 px-4 py-6 md:px-8">
+    <router-outlet />
+  </main>
+
+  <!-- La página es del negocio; la marca queda discreta, como firma. -->
+  <footer class="px-4 py-8">
+    <a
+      routerLink="/"
+      class="text-ink-300 hover:text-ink-500 mx-auto flex w-fit items-center gap-1.5 text-xs no-underline"
+    >
+      Powered by
+      <span
+        class="bg-ink-400 flex h-5 w-5 items-center justify-center rounded-md text-[0.6rem] text-white"
+        aria-hidden="true"
+        ><i class="pi pi-calendar"></i
+      ></span>
+      <span class="text-ink-400 font-semibold">Smart Calendar</span>
+    </a>
+  </footer>
+
+  <!-- La visita gratis recién ganada va primero; la reseña puede esperar. -->
+  @if (loyalty.celebration(); as card) {
+    <app-loyalty-celebration
+      [card]="card"
+      [slug]="slug()"
+      (closed)="loyalty.dismissCelebration()"
+    />
+  } @else if (reviews.booking()) {
+    <app-review-prompt
+      [visible]="true"
+      (visibleChange)="reviews.dismiss()"
+      header="¿Qué tal tu visita?"
+      [detail]="reviewDetail()"
+      [message]="
+        'Califica a ' +
+        (store.business()?.name ?? '') +
+        ' en Google Maps. Te toma un minuto y ayuda a que otros lo encuentren.'
+      "
+      [reviewUrl]="store.business()?.googleReviewUrl ?? null"
+    />
+  }
+</div>

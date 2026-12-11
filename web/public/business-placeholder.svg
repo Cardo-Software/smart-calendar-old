@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid slice">
+  <rect width="800" height="600" fill="#f1f5f9"/>
+  <circle cx="140" cy="120" r="90" fill="#e2e8f0"/>
+  <circle cx="680" cy="500" r="130" fill="#e2e8f0"/>
+  <rect x="150" y="458" width="500" height="6" rx="3" fill="#cbd5e1"/>
+  <!-- Local -->
+  <rect x="240" y="235" width="320" height="225" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+  <rect x="270" y="290" width="140" height="110" rx="8" fill="#e2e8f0"/>
+  <path d="M340 290v110M270 345h140" stroke="#fff" stroke-width="4"/>
+  <rect x="440" y="290" width="90" height="170" rx="6" fill="#cbd5e1"/>
+  <circle cx="515" cy="380" r="5" fill="#fff"/>
+  <!-- Toldo -->
+  <g fill="#94a3b8">
+    <path d="M225 185h50v50a25 25 0 0 1-50 0z"/>
+    <path d="M325 185h50v50a25 25 0 0 1-50 0z"/>
+    <path d="M425 185h50v50a25 25 0 0 1-50 0z"/>
+    <path d="M525 185h50v50a25 25 0 0 1-50 0z"/>
+  </g>
+  <g fill="#cbd5e1">
+    <path d="M275 185h50v50a25 25 0 0 1-50 0z"/>
+    <path d="M375 185h50v50a25 25 0 0 1-50 0z"/>
+    <path d="M475 185h50v50a25 25 0 0 1-50 0z"/>
+  </g>
+  <!-- Letrero -->
+  <rect x="255" y="132" width="290" height="53" rx="8" fill="#fff" stroke="#cbd5e1" stroke-width="3"/>
+  <rect x="275" y="145" width="28" height="28" rx="6" fill="#64748b"/>
+  <path d="M275 155h28" stroke="#fff" stroke-width="3"/>
+  <rect x="318" y="149" width="150" height="9" rx="4.5" fill="#cbd5e1"/>
+  <rect x="318" y="164" width="95" height="7" rx="3.5" fill="#e2e8f0"/>
+</svg>

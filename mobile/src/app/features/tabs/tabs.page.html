@@ -1,0 +1,73 @@
+<ion-tabs class="tab-shell">
+  <ion-tab-bar class="tab-bar" slot="bottom">
+    <ion-tab-button class="tab-bar__button" tab="inicio">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="home-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="home"
+        aria-hidden="true"
+      />
+      <ion-label>Inicio</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="citas">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="calendar-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="calendar"
+        aria-hidden="true"
+      />
+      <ion-label>Citas</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__fab" tab="reservar">
+      <ion-icon name="add" aria-hidden="true" />
+      <ion-label class="u-visually-hidden">Reservar</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="barberos">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        [name]="vertical().icon"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        [name]="vertical().iconSelected"
+        aria-hidden="true"
+      />
+      <ion-label>{{ vertical().resourceMany }}</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="perfil">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="person-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="person"
+        aria-hidden="true"
+      />
+      <ion-label>Perfil</ion-label>
+    </ion-tab-button>
+  </ion-tab-bar>
+</ion-tabs>
+
+<ion-alert
+  [isOpen]="!!reviews.booking()"
+  header="¿Qué tal tu visita?"
+  [subHeader]="reviewDetail()"
+  [message]="reviewMessage()"
+  [buttons]="reviewButtons"
+  (didDismiss)="reviews.dismiss()"
+/>

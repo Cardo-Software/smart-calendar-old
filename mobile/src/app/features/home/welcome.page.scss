@@ -1,0 +1,69 @@
+// El bloque .home-* completo vive en _home.scss, compartido con el inicio del
+// cliente. Aquí sólo lo que es de esta cara: la marca sobre el título y la
+// línea que pide cuenta.
+@use './home';
+
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+/*
+ * El visitante no tiene saludo que poner sobre el titular —no sabemos su
+ * nombre—, así que ese hueco lo ocupa la marca, que además le dice en qué app
+ * ha entrado.
+ */
+.welcome-brand {
+  @include row($spacing-sm);
+  @include tappable;
+
+  align-self: flex-start;
+  min-height: $touch-target-min;
+  padding: 0;
+  background: none;
+  border: none;
+  color: $color-text-secondary;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &__mark {
+    @include accent-fill;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: $radius-sm;
+    font-size: $font-size-md;
+  }
+
+  &__name {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+}
+
+.welcome-alternative {
+  margin: 0;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  text-align: center;
+
+  &__link {
+    @include touch-area;
+
+    padding: 0;
+    background: none;
+    border: none;
+    color: $color-action-primary;
+    font-size: inherit;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}

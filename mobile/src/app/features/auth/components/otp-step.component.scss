@@ -1,0 +1,88 @@
+// La marca, la tarjeta y el botón son los de las pantallas de la sesión.
+@use '../auth';
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+:host {
+  display: block;
+}
+
+.otp-step {
+  // El paso del código aparece subiendo un poco, como el resto de pantallas.
+  @include enter;
+
+  &__seal {
+    transition: background-color $duration-normal $easing-enter;
+
+    // Esperando al servidor: el sobre late suave.
+    &--busy {
+      @include pulse;
+    }
+
+    // Código aceptado: el check entra con un pequeño rebote, en verde.
+    &--done {
+      @include pop;
+
+      background: $color-success;
+    }
+  }
+
+  &__title,
+  &__text {
+    text-align: center;
+  }
+
+  &__address {
+    color: $color-text-primary;
+    overflow-wrap: anywhere;
+  }
+
+  &__field {
+    transition: opacity $duration-normal $easing-enter;
+
+    &--busy {
+      opacity: 0.6;
+    }
+  }
+
+  // Seis dígitos grandes y espaciados: se leen y se comparan con el correo
+  // de un vistazo.
+  &__code {
+    font-size: $font-size-xl;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.4em;
+  }
+
+  &__hint {
+    margin: -$spacing-sm 0 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__status {
+    display: block;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+
+  &__spinner,
+  &__check {
+    margin-right: $spacing-xs;
+  }
+
+  &__check {
+    @include pop;
+  }
+
+  &__resend {
+    margin-top: -$spacing-xs;
+    font-size: $font-size-sm;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-step__seal,
+  .otp-step__field {
+    transition: none;
+  }
+}

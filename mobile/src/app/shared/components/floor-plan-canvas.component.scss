@@ -1,0 +1,367 @@
+@use "sass:map";
+@use "src/theme/tokens" as *;
+@use "src/theme/mixins" as *;
+
+// El SVG se mide en celdas: los gruesos de línea y los tamaños de letra van
+// en celdas, no en px (una celda ≈ 18–40 px según la pantalla).
+//
+// Los materiales del dibujo (duela, madera, tapiz…) salen de `$plan-materials`
+// y son los de la web. Lo que llega con `fill="url(#…)"` (degradados y
+// texturas del `<defs>`) no lleva `fill` aquí: el CSS le ganaría al atributo.
+
+@function material($name) {
+  @return map.get($plan-materials, $name);
+}
+
+.floor-plan {
+  overflow-x: auto;
+  border-radius: $radius-lg;
+
+  @include well;
+
+  &__svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    user-select: none;
+  }
+
+  // Texturas y dibujos: sólo se ven, el toque lo recibe la figura de abajo.
+  &__overlay {
+    pointer-events: none;
+  }
+
+  &__shadow {
+    flood-color: material("shadow");
+  }
+
+  // Piso de duela, con muro perimetral.
+  &__room {
+    fill: material("room");
+    stroke: material("room-edge");
+    stroke-width: 0.14;
+  }
+
+  &__grid {
+    fill: none;
+    stroke: material("grid");
+    stroke-width: 0.025;
+  }
+
+  // ---- Lo fijo del local ----
+  &__element {
+    stroke-width: 0.04;
+
+    &--wall {
+      stroke: material("wall-edge");
+    }
+
+    &--window {
+      stroke: material("window-edge");
+      stroke-width: 0.05;
+    }
+
+    &--bar {
+      stroke: material("wood-dark-edge");
+    }
+
+    &--kitchen {
+      fill: material("tile-light");
+      stroke: material("kitchen-edge");
+      stroke-width: 0.06;
+    }
+
+    &--restroom {
+      fill: material("small-tile");
+      stroke: material("restroom-edge");
+      stroke-width: 0.06;
+    }
+
+    // La puerta y la planta son su dibujo; el texto, un recuadro punteado.
+    &--door,
+    &--plant {
+      fill: transparent;
+      stroke: none;
+    }
+
+    &--label {
+      fill: transparent;
+      stroke: material("label-edge");
+      stroke-dasharray: 0.15 0.1;
+    }
+  }
+
+  &__element-text {
+    fill: material("text");
+    font-size: 0.4px;
+    font-weight: $font-weight-semibold;
+    // Un contorno claro para leerse encima de los dibujos.
+    paint-order: stroke;
+    stroke: material("text-halo");
+    stroke-width: 0.1px;
+    stroke-linejoin: round;
+
+    &--on-dark {
+      fill: material("text-on-dark");
+      stroke: material("text-on-dark-halo");
+    }
+  }
+
+  // ---- Mesas: madera, sillas tapizadas y la mesa puesta ----
+  &__spot {
+    fill: transparent;
+  }
+
+  &__seat {
+    stroke: material("cushion-edge");
+    stroke-width: 0.012;
+  }
+
+  &__top {
+    stroke: material("wood-top-edge");
+    stroke-width: 0.04;
+  }
+
+  &__cloth {
+    stroke: $color-action-primary;
+    stroke-width: 0.025;
+  }
+
+  &__plate {
+    stroke: material("plate-edge");
+    stroke-width: 0.015;
+  }
+
+  &__rim {
+    fill: none;
+    stroke: material("rim");
+    stroke-width: 0.015;
+  }
+
+  &__cutlery {
+    fill: none;
+    stroke: material("cutlery");
+    stroke-width: 0.028;
+    stroke-linecap: round;
+  }
+
+  &__glass {
+    fill: material("table-glass");
+    stroke: material("table-glass-edge");
+    stroke-width: 0.015;
+  }
+
+  &__pill {
+    fill: material("pill");
+    stroke: material("pill-edge");
+    stroke-width: 0.015;
+  }
+
+  &__name {
+    fill: material("name");
+    font-size: 0.34px;
+    font-weight: $font-weight-bold;
+    pointer-events: none;
+  }
+
+  &__capacity {
+    fill: material("capacity");
+    font-size: 0.24px;
+    pointer-events: none;
+  }
+
+  // El contorno del navegador no sigue la forma de un grupo SVG: el foco se
+  // marca con el trazo del lugar de la mesa (abajo), no se quita.
+  &__table--interactive {
+    cursor: pointer;
+    outline: none;
+  }
+}
+
+// Las piezas del `<defs>` (paradas de degradado, tablas de la duela, azulejos)
+// y sus trazos toman su color por nombre: `floor-plan__paint--wood-top-1`.
+@each $name, $color in $plan-materials {
+  .floor-plan__paint--#{$name} {
+    fill: $color;
+    stop-color: $color;
+  }
+
+  .floor-plan__ink--#{$name} {
+    fill: none;
+    stroke: $color;
+  }
+}
+
+// El mantel y los cojines de la mesa elegida, del color del giro.
+.floor-plan__paint--brand {
+  stop-color: $color-action-primary;
+}
+
+// ---- Los dibujos de lo fijo: puerta, ventana, barra, cocina, baño, planta ----
+.floor-plan__decor {
+  &--stone {
+    stroke: material("stone-edge");
+    stroke-width: 0.015;
+  }
+
+  &--door-arc {
+    fill: none;
+    stroke: material("door-arc");
+    stroke-width: 0.025;
+    stroke-dasharray: 0.07 0.05;
+  }
+
+  &--door-leaf {
+    stroke: material("door-leaf-edge");
+    stroke-width: 0.015;
+  }
+
+  &--glass-frame {
+    fill: none;
+    stroke: material("glass-frame");
+    stroke-width: 0.025;
+  }
+
+  &--mullion {
+    fill: none;
+    stroke: material("mullion");
+    stroke-width: 0.06;
+  }
+
+  &--glass-shine {
+    fill: none;
+    stroke: material("glass-shine");
+    stroke-width: 0.03;
+    stroke-linecap: round;
+  }
+
+  &--bar-lip {
+    fill: none;
+    stroke: material("bar-lip");
+    stroke-width: 0.05;
+    stroke-linecap: round;
+  }
+
+  &--bar-rail {
+    fill: material("bar-rail");
+    stroke: material("bar-rail-edge");
+    stroke-width: 0.015;
+  }
+
+  &--glassware {
+    fill: material("glassware");
+    stroke: material("glassware-edge");
+    stroke-width: 0.025;
+  }
+
+  &--glass-dot {
+    fill: material("glass-dot");
+  }
+
+  &--steel,
+  &--basin,
+  &--porcelain {
+    stroke: material("steel-edge");
+    stroke-width: 0.02;
+  }
+
+  &--stove {
+    stroke: material("stove-2");
+    stroke-width: 0.02;
+  }
+
+  &--burner {
+    fill: none;
+    stroke: material("burner");
+    stroke-width: 0.022;
+  }
+
+  &--burner-cap {
+    fill: material("burner-cap");
+  }
+
+  &--drain {
+    fill: material("drain");
+  }
+
+  &--faucet {
+    fill: material("faucet");
+    stroke: material("faucet-edge");
+    stroke-width: 0.015;
+  }
+
+  &--water {
+    fill: material("water");
+    stroke: material("water-edge");
+    stroke-width: 0.012;
+  }
+
+  &--pot {
+    stroke: material("terracotta-edge");
+    stroke-width: 0.02;
+  }
+
+  &--soil {
+    fill: material("soil");
+  }
+
+  &--leaf {
+    stroke: material("leaf-edge");
+    stroke-width: 0.012;
+  }
+
+  &--leaf-dark {
+    stroke: material("leaf-dark-edge");
+    stroke-width: 0.012;
+  }
+
+  &--vein {
+    fill: none;
+    stroke: material("vein");
+    stroke-width: 0.012;
+  }
+}
+
+// ---- Estado de la mesa: su lugar en el piso dice libre o elegida ----
+.floor-plan__table--free {
+  .floor-plan__spot {
+    fill: rgb(#{$brand-rgb} / 14%);
+    stroke: $color-action-primary;
+    stroke-width: 0.05;
+    stroke-dasharray: 0.16 0.08;
+  }
+
+  .floor-plan__name {
+    fill: $color-action-primary;
+  }
+}
+
+.floor-plan__table--chosen {
+  .floor-plan__spot {
+    fill: rgb(#{$brand-rgb} / 22%);
+    stroke: $color-action-primary;
+    stroke-width: 0.07;
+  }
+
+  .floor-plan__name {
+    fill: $color-action-primary;
+  }
+}
+
+.floor-plan__table--interactive:focus-visible {
+  .floor-plan__spot {
+    stroke: $color-action-primary;
+    stroke-width: 0.12;
+    stroke-dasharray: none;
+  }
+}
+
+// Ocupada a esa hora: la misma mesa, en gris; muy chica para el grupo: deslavada.
+.floor-plan__table--busy {
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.floor-plan__table--small {
+  opacity: 0.45;
+}

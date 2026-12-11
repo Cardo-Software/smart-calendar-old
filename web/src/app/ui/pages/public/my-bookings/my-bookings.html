@@ -1,0 +1,152 @@
+<app-page-header title="Mis reservas" [subtitle]="store.business()?.name ?? ''">
+  <p-button
+    label="Reservar"
+    icon="pi pi-calendar-plus"
+    [routerLink]="['/n', slug()]"
+    fragment="booking-section"
+  />
+</app-page-header>
+
+@if (loyalty.cards().length > 0) {
+  <section class="sc-enter mb-6 flex flex-col gap-3" aria-labelledby="loyalty-title">
+    <h2 id="loyalty-title" class="text-ink-500 text-lg font-bold">Mis tarjetas de sellos</h2>
+    <app-loyalty-cards
+      [cards]="loyalty.cards()"
+      [fresh]="loyalty.fresh()"
+      [slug]="slug()"
+      (openBooking)="openById($event)"
+    />
+  </section>
+}
+
+<div class="mb-4">
+  <p-selectbutton
+    [options]="scopeOptions"
+    [ngModel]="scope()"
+    (ngModelChange)="scope.set($event)"
+    optionLabel="label"
+    optionValue="value"
+    [allowEmpty]="false"
+  >
+  </p-selectbutton>
+</div>
+
+@if (loading()) {
+  <app-skeleton [count]="3" height="5rem" />
+} @else if (error()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="load()" />
+  </app-empty-state>
+} @else if (bookings().length === 0) {
+  <app-empty-state
+    icon="pi pi-calendar"
+    [title]="
+      scope() === 'upcoming' ? 'No tienes reservas próximas' : 'Aún no tienes reservas pasadas'
+    "
+  >
+    @if (scope() === 'upcoming') {
+      <p-button
+        label="Reservar"
+        [outlined]="true"
+        [routerLink]="['/n', slug()]"
+        fragment="booking-section"
+      />
+    }
+  </app-empty-state>
+} @else {
+  <ul class="sc-group sc-stagger m-0 list-none p-0">
+    @for (booking of bookings(); track booking.id) {
+      <li class="sc-enter" animate.leave="sc-leave">
+        <button
+          type="button"
+          class="sc-row w-full cursor-pointer py-3.5 text-left"
+          (click)="open(booking)"
+        >
+          <div
+            class="border-line flex h-14 w-14 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border"
+          >
+            <span class="text-primary text-[0.65rem] leading-none font-bold uppercase">{{
+              monthShortLabels[+booking.date.slice(5, 7)]
+            }}</span>
+            <span class="text-ink-500 mt-1 text-xl leading-none font-bold">{{
+              booking.date.slice(8)
+            }}</span>
+          </div>
+          <div class="min-w-0 flex-1">
+            <p class="text-ink-500 font-semibold tabular-nums">
+              {{ booking.startTime }} – {{ booking.endTime }}
+            </p>
+            <p class="text-ink-300 truncate text-sm">
+              {{ booking.service.name }} · {{ booking.resource.name }}
+              @if (booking.partySize) {
+                · {{ booking.partySize }} personas
+              }
+            </p>
+          </div>
+          @if (booking.loyaltyReward) {
+            <app-free-badge />
+          }
+          <app-status-badge [status]="booking.status" />
+          <i
+            class="pi pi-chevron-right text-ink-200 hidden text-xs sm:block"
+            aria-hidden="true"
+          ></i>
+        </button>
+      </li>
+    }
+  </ul>
+}
+
+<app-booking-detail-dialog
+  [visible]="detailOpen()"
+  (visibleChange)="detailOpen.set($event)"
+  [booking]="selected()"
+  [busy]="actionBusy()"
+  [error]="actionError()"
+  (action)="onAction($event)"
+/>
+
+<p-dialog
+  [visible]="rescheduleOpen()"
+  (visibleChange)="rescheduleOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  header="Reagendar"
+  [style]="{ width: '40rem' }"
+  [breakpoints]="{ '700px': '94vw' }"
+>
+  @if (rescheduleOpen() && selected(); as booking) {
+    @if (store.business(); as business) {
+      @if (store.vertical(); as vertical) {
+        <app-booking-form
+          [slug]="business.slug"
+          [timeZone]="business.timezone"
+          [resources]="business.resources"
+          [services]="business.services"
+          [vertical]="vertical"
+          [lockedResourceId]="booking.resource.id"
+          [lockedServiceId]="booking.service.id"
+          [preset]="{ date: booking.date, partySize: booking.partySize }"
+          [submitting]="rescheduleBusy()"
+          [submitError]="rescheduleError()"
+          submitLabel="Reagendar"
+          (submitted)="reschedule($event)"
+        />
+      }
+    }
+  }
+</p-dialog>
+
+<app-review-prompt
+  [visible]="reviewPrompt()"
+  (visibleChange)="reviewPrompt.set($event)"
+  header="¡Gracias por confirmar!"
+  [message]="
+    '¿Nos regalas una reseña de ' +
+    (store.business()?.name ?? '') +
+    ' en Google? Nos ayuda muchísimo.'
+  "
+  [reviewUrl]="store.business()?.googleReviewUrl ?? null"
+  actionLabel="Dejar reseña"
+/>

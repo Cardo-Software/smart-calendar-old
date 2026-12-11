@@ -1,0 +1,76 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.barber-picker {
+  @include grouped-list;
+
+  &__item,
+  &__empty {
+    @include grouped-item;
+  }
+
+  &__button {
+    @include row($spacing-md);
+
+    cursor: pointer;
+
+    @include grouped-row;
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__photo {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    object-fit: cover;
+
+    &--empty {
+      background: $color-surface-tint;
+      color: $color-action-primary;
+      font-size: $font-size-lg;
+      font-weight: $font-weight-bold;
+    }
+  }
+
+  &__info {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__specialty {
+    @include truncate;
+
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__chevron {
+    flex: none;
+    color: $color-text-muted;
+  }
+
+  // La marca de iOS de lo elegido en una lista: sólo el color del giro.
+  &__check {
+    flex: none;
+    color: $color-action-primary;
+    font-size: $font-size-lg;
+  }
+}

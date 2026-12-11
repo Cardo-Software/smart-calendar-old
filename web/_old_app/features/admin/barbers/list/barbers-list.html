@@ -1,0 +1,86 @@
+<div class="flex flex-col gap-4">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-brand-navy-500 text-lg font-semibold sm:text-xl">Barberos</h1>
+    <p-button
+      label="Nuevo barbero"
+      icon="pi pi-plus"
+      (onClick)="openCreateDialog()"
+      styleClass="shrink-0"
+    />
+  </div>
+
+  @if (loading()) {
+    <app-skeleton-rows class="list-grid" [count]="6" />
+  } @else if (barbers().length === 0) {
+    <div class="neu-card rounded-2xl p-6 text-center text-sm text-brand-navy-300">
+      Aún no hay barberos registrados.
+    </div>
+  } @else {
+    <div class="list-grid">
+      @for (barber of barbers(); track barber.id) {
+        <button
+          type="button"
+          class="neu-card neu-interactive flex cursor-pointer items-center gap-3 rounded-2xl p-4 text-left"
+          (click)="openDetail(barber)"
+        >
+          <!-- La foto que subió el administrador hace de icono; quien no tenga
+               conserva el círculo con sus iniciales. -->
+          @if (barber.photo) {
+            <img
+              [src]="barber.photo"
+              alt=""
+              class="h-11 w-11 shrink-0 rounded-full object-cover"
+            />
+          } @else {
+            <span
+              class="accent-time flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+            >
+              {{ initials(barber.name) }}
+            </span>
+          }
+          <div class="min-w-0 flex-1">
+            <p class="text-brand-navy-500 truncate text-sm font-semibold">{{ barber.name }}</p>
+            <p class="text-brand-navy-300 truncate text-xs">{{ barber.specialty || 'Barbero' }}</p>
+          </div>
+          <i class="pi pi-chevron-right text-brand-navy-200 shrink-0 text-xs"></i>
+        </button>
+      }
+    </div>
+  }
+</div>
+
+<p-dialog
+  header="Nuevo barbero"
+  [(visible)]="dialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="name">Nombre</label>
+      <input id="name" type="text" pInputText formControlName="name" class="w-full" />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="specialty">Especialidad (opcional)</label>
+      <input
+        id="specialty"
+        type="text"
+        pInputText
+        formControlName="specialty"
+        class="w-full"
+      />
+    </div>
+
+    <p-button
+      type="submit"
+      label="Crear"
+      [loading]="submitting()"
+      [disabled]="form.invalid"
+      styleClass="w-full"
+    />
+  </form>
+</p-dialog>

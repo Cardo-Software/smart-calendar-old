@@ -1,0 +1,68 @@
+<section class="table-picker">
+  @if (!anyFree()) {
+    <p class="table-picker__empty" role="status">
+      A esa hora no queda ninguna mesa para {{ plan().partySize }}. Vuelve y
+      elige otra hora.
+    </p>
+  } @else {
+    @if (zones().length > 1) {
+      <ion-segment
+        class="table-picker__zones"
+        scrollable="true"
+        [value]="visible()?.id"
+        (ionChange)="chooseZone($event)"
+      >
+        @for (zone of zones(); track zone.id) {
+          <ion-segment-button class="table-picker__zone" [value]="zone.id">
+            {{ zone.label }} · {{ zone.free }}
+          </ion-segment-button>
+        }
+      </ion-segment>
+    }
+
+    @if (visible(); as canvas) {
+      <app-floor-plan-canvas
+        [cols]="canvas.cols"
+        [rows]="canvas.rows"
+        [tables]="tables()"
+        [elements]="canvas.elements"
+        [label]="'Plano: ' + (canvas.name ?? 'salón') + '. Toca una mesa libre'"
+        (tablePick)="picked.emit($event)"
+      />
+
+      <ul class="table-picker__legend" aria-label="Qué significa cada color">
+        <li class="table-picker__key table-picker__key--free">Libre</li>
+        <li class="table-picker__key table-picker__key--chosen">Tu mesa</li>
+        <li class="table-picker__key table-picker__key--busy">No disponible</li>
+      </ul>
+    }
+
+    @if (freeUnplaced().length > 0) {
+      <h2 class="table-picker__label">Otras mesas libres</h2>
+      <ul class="table-picker__list">
+        @for (table of freeUnplaced(); track table.id) {
+          <li class="table-picker__item">
+            <button
+              class="table-picker__option"
+              [class.table-picker__option--chosen]="table.id === chosenId()"
+              type="button"
+              [attr.aria-pressed]="table.id === chosenId()"
+              (click)="picked.emit(table.id)"
+            >
+              {{ table.name }} · {{ table.capacity ?? "—" }} personas
+            </button>
+          </li>
+        }
+      </ul>
+    }
+
+    <ion-button
+      class="table-picker__for-me"
+      fill="clear"
+      expand="block"
+      (click)="pickForMe()"
+    >
+      Elígela por mí
+    </ion-button>
+  }
+</section>

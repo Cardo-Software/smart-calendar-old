@@ -1,0 +1,201 @@
+# Verificación y publicación de las imágenes de api/ y web/ en el registro de
+# DigitalOcean, con el modelo de identidad-digital-{api,panel}:
+#
+#   develop -> :develop     (smart-calendar[-api]-dev.delta-labs.tech)
+#   main    -> :production  (smart-calendar[-api].delta-labs.tech)
+#
+# Hostnames, puertos y runbook del servidor: deploy/README.md.
+#
+# Nadie despliega desde aquí: en el servidor, `podman auto-update` vigila el tag
+# móvil de cada Quadlet (deploy/) y reinicia el contenedor cuando cambia. Por eso
+# ninguna imagen se publica sin pasar antes su job de check.
+#
+# Monorepo: cada app sólo corre si cambió su carpeta (o este archivo). En un push,
+# `changes` compara contra el push anterior; si el release de una app falla y el
+# siguiente push sólo toca la otra, la primera no se reconstruye: reintenta su job
+# o lanza "Run pipeline", que ignora `changes` y reconstruye todo.
+#
+# GitLab 15.1: no hay `changes:paths` (15.2), `compare_to` (15.3) ni
+# `workflow:auto_cancel` (16.8). La cancelación de pipelines redundantes sale de
+# "Auto-cancel redundant pipelines" (Settings > CI/CD > General pipelines) más el
+# `interruptible: true` de los checks.
+#
+# Variables de CI/CD requeridas: DOCR_TOKEN (protegida y enmascarada; token de
+# escritura del registro). develop y main deben ser ramas protegidas, o el token
+# no se inyecta y los jobs de release ni siquiera aparecen.
+
+stages:
+  - check
+  - release
+
+variables:
+  DOCR_HOST: registry.digitalocean.com
+  # Rutas de las imágenes sin tag. Una variable de CI/CD con el mismo nombre las
+  # sobrescribe.
+  DOCR_API_IMAGE: registry.digitalocean.com/container-registry-cluster/smart-calendar-api
+  DOCR_WEB_IMAGE: registry.digitalocean.com/container-registry-cluster/smart-calendar-web
+
+# Una sola lista por app, compartida por su check y su release: si divergen, el
+# `needs` del release apunta a un job que no se creó y el pipeline no arranca.
+.paths:
+  api: &api-changes
+    - api/**/*
+    - .gitlab-ci.yml
+  web: &web-changes
+    - web/**/*
+    - .gitlab-ci.yml
+
+.node-check:
+  stage: check
+  image: node:24-bookworm-slim
+  tags:
+    - kubernetes
+  interruptible: true
+  variables:
+    npm_config_cache: "$CI_PROJECT_DIR/.npm"
+
+.kaniko-release:
+  stage: release
+  tags:
+    - kubernetes
+  image:
+    name: gcr.io/kaniko-project/executor:v1.23.2-debug
+    entrypoint: [""]
+  script:
+    - |
+      # set -eu y no -Eeuo pipefail: la imagen debug de kaniko trae busybox sh,
+      # que no acepta -E.
+      set -eu
+
+      test -n "${DOCR_TOKEN:-}" || {
+        echo "DOCR_TOKEN is missing"
+        exit 1
+      }
+
+      echo "context=${APP_DIR} destino=${IMAGE}:${DEPLOY_TAG} sha_tag=${SHA_TAG} config=${BUILD_CONFIGURATION}"
+
+      mkdir -p /kaniko/.docker
+
+      cat > /kaniko/.docker/config.json <<EOF
+      {
+        "auths": {
+          "${DOCR_HOST}": {
+            "username": "doctl",
+            "password": "${DOCR_TOKEN}"
+          }
+        }
+      }
+      EOF
+
+      # El tag inmutable es el que fija un rollback (deploy/README.md).
+      /kaniko/executor \
+        --context "${CI_PROJECT_DIR}/${APP_DIR}" \
+        --dockerfile "${CI_PROJECT_DIR}/${APP_DIR}/Dockerfile" \
+        --destination "${IMAGE}:${SHA_TAG}" \
+        --destination "${IMAGE}:${DEPLOY_TAG}" \
+        --build-arg "BUILD_CONFIGURATION=${BUILD_CONFIGURATION}" \
+        --label "org.opencontainers.image.revision=${CI_COMMIT_SHA}" \
+        --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
+        --snapshot-mode=redo
+
+# --- API --------------------------------------------------------------------
+
+# Typecheck/build y tests unitarios: no necesitan base de datos.
+api:check:
+  extends: .node-check
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: *api-changes
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+      changes: *api-changes
+  cache:
+    key:
+      prefix: api
+      files:
+        - api/package-lock.json
+    paths:
+      # .npm y no node_modules/: `npm ci` borra node_modules antes de instalar.
+      - .npm/
+  script:
+    - cd api
+    - npm ci
+    - npm run build
+    - npm test
+
+# Una sola imagen para los dos entornos: lo propio de cada uno llega del env file
+# del Quadlet. Por eso basta el :<sha> como tag inmutable.
+# BUILD_CONFIGURATION no lo usa el Dockerfile de la API; se deja vacío.
+api:release:
+  extends: .kaniko-release
+  needs: ["api:check"]
+  variables:
+    APP_DIR: api
+    IMAGE: $DOCR_API_IMAGE
+    SHA_TAG: $CI_COMMIT_SHA
+    BUILD_CONFIGURATION: ""
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_REF_PROTECTED == "true"'
+      changes: *api-changes
+      variables:
+        DEPLOY_TAG: develop
+        PUBLIC_URL: https://smart-calendar-api-dev.delta-labs.tech
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true"'
+      changes: *api-changes
+      variables:
+        DEPLOY_TAG: production
+        PUBLIC_URL: https://smart-calendar-api.delta-labs.tech
+  environment:
+    name: $DEPLOY_TAG/api
+    url: $PUBLIC_URL
+
+# --- Web --------------------------------------------------------------------
+
+# La build de producción también hace cumplir los budgets de angular.json.
+web:check:
+  extends: .node-check
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes: *web-changes
+    - if: '$CI_COMMIT_BRANCH == "develop" || $CI_COMMIT_BRANCH == "main"'
+      changes: *web-changes
+  cache:
+    key:
+      prefix: web
+      files:
+        - web/package-lock.json
+    paths:
+      - .npm/
+  script:
+    - cd web
+    - npm ci
+    - npm run build
+    - npx ng test --watch=false
+
+# Una imagen por entorno: el origen de la API se compila dentro
+# (BUILD_CONFIGURATION elige el environment de angular.json). Como main puede
+# avanzar al mismo commit que ya publicó develop, el tag inmutable lleva el
+# entorno (:<entorno>-<sha>) para que uno no pise al otro.
+web:release:
+  extends: .kaniko-release
+  needs: ["web:check"]
+  variables:
+    APP_DIR: web
+    IMAGE: $DOCR_WEB_IMAGE
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "develop" && $CI_COMMIT_REF_PROTECTED == "true"'
+      changes: *web-changes
+      variables:
+        DEPLOY_TAG: develop
+        SHA_TAG: develop-$CI_COMMIT_SHA
+        BUILD_CONFIGURATION: develop
+        PUBLIC_URL: https://smart-calendar-dev.delta-labs.tech
+    - if: '$CI_COMMIT_BRANCH == "main" && $CI_COMMIT_REF_PROTECTED == "true"'
+      changes: *web-changes
+      variables:
+        DEPLOY_TAG: production
+        SHA_TAG: production-$CI_COMMIT_SHA
+        BUILD_CONFIGURATION: production
+        PUBLIC_URL: https://smart-calendar.delta-labs.tech
+  environment:
+    name: $DEPLOY_TAG/web
+    url: $PUBLIC_URL

@@ -1,0 +1,259 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    @if (canGoBack()) {
+      <ion-buttons slot="start">
+        <ion-button
+          class="page-header__action"
+          [attr.aria-label]="backLabel()"
+          (click)="back()"
+        >
+          <ion-icon slot="icon-only" name="chevron-back-outline" />
+        </ion-button>
+      </ion-buttons>
+    }
+    <ion-title>{{ title() }}</ion-title>
+    @if (canGoBack()) {
+      <ion-buttons slot="end">
+        <ion-button
+          class="page-header__action"
+          aria-label="Salir de la reserva"
+          (click)="requestExit()"
+        >
+          <ion-icon slot="icon-only" name="close-outline" />
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="booking-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        {{ title() }}
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="booking-page">
+    @if (errorMessage(); as message) {
+      <ion-note class="booking-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+
+    @if (confirmed(); as booking) {
+      <section class="booking-done" role="status">
+        <ion-icon
+          class="booking-done__icon"
+          name="checkmark-circle-outline"
+          color="success"
+          aria-hidden="true"
+        />
+        <h2 class="booking-done__title">¡Cita reservada!</h2>
+        <p class="booking-done__detail">
+          {{ bookedAt(booking) }} con {{ booking.resource.name }}.
+        </p>
+        <p class="booking-done__note">
+          Queda pendiente de confirmación. Te avisaremos por correo.
+        </p>
+        <ion-button class="booking-done__again" expand="block" (click)="reset()">
+          Reservar otra cita
+        </ion-button>
+      </section>
+    } @else if (isLoading()) {
+      <div class="booking-page__loading" role="status">
+        <app-skeleton [count]="4" variant="row" />
+        <span class="u-visually-hidden">Cargando</span>
+      </div>
+    } @else {
+      @switch (step()) {
+        @case ('servicio') {
+          @if (hasResources()) {
+            @if (asksPartySize()) {
+              <app-capacity-stepper
+                label="Personas"
+                hint="Para cuántos es la mesa"
+                inputId="booking-party"
+                [max]="maxPartySize()"
+                [formControl]="partySize"
+              />
+            }
+            <app-service-picker
+              [services]="services()"
+              [selectable]="true"
+              [selectedId]="service()?.id ?? null"
+              (selected)="chooseService($event)"
+            />
+          } @else {
+            <app-empty-state
+              [icon]="resourceIcon()"
+              [heading]="emptyBarbersMessage()"
+            />
+          }
+        }
+
+        @case ('barbero') {
+          <app-barber-picker
+            [barbers]="barbers()"
+            [emptyMessage]="emptyBarbersMessage()"
+            [emptyIcon]="resourceIcon()"
+            [selectable]="true"
+            [selectedId]="barber()?.id ?? null"
+            (selected)="chooseBarber($event)"
+          />
+        }
+
+        @case ('horario') {
+          <section class="booking-schedule">
+            <ion-datetime
+              class="page-calendar booking-schedule__calendar"
+              presentation="date"
+              locale="es-ES"
+              [firstDayOfWeek]="1"
+              [min]="today"
+              [value]="date()"
+              (ionChange)="changeDate($event)"
+            />
+
+            <app-slot-picker
+              [slots]="slots()"
+              [isLoading]="isLoadingSlots()"
+              [selectedStartTime]="slot()?.startTime ?? null"
+              (selected)="chooseSlot($event)"
+            />
+          </section>
+        }
+
+        @case ('mesa') {
+          @if (floorPlan(); as plan) {
+            <app-table-picker
+              [plan]="plan"
+              [chosenId]="barber()?.id ?? null"
+              (picked)="chooseTable($event)"
+            />
+          } @else if (isLoadingPlan()) {
+            <div class="booking-page__loading" role="status">
+              <app-skeleton [count]="1" variant="tile" />
+              <span class="u-visually-hidden">Cargando el plano</span>
+            </div>
+          }
+        }
+
+        @case ('resumen') {
+          <section class="booking-summary">
+            <dl class="booking-summary__list">
+              <div class="booking-summary__row">
+                <dt class="booking-summary__term">{{ resourceOne() }}</dt>
+                <dd class="booking-summary__value">{{ barber()?.name }}</dd>
+              </div>
+              <div class="booking-summary__row">
+                <dt class="booking-summary__term">Servicio</dt>
+                <dd class="booking-summary__value">{{ service()?.name }}</dd>
+              </div>
+              @if (asksPartySize() && partySizeValue(); as party) {
+                <div class="booking-summary__row">
+                  <dt class="booking-summary__term">Personas</dt>
+                  <dd class="booking-summary__value">{{ party }}</dd>
+                </div>
+              }
+              <div class="booking-summary__row">
+                <dt class="booking-summary__term">Día</dt>
+                <dd class="booking-summary__value">{{ readableDate() }}</dd>
+              </div>
+              <div class="booking-summary__row">
+                <dt class="booking-summary__term">Hora</dt>
+                <dd class="booking-summary__value">{{ readableSlot() }}</dd>
+              </div>
+              @if (servicePrice(); as price) {
+                <div class="booking-summary__row">
+                  <dt class="booking-summary__term">Costo</dt>
+                  <dd class="booking-summary__value">{{ price }}</dd>
+                </div>
+              }
+            </dl>
+
+            <ion-button
+              class="booking-summary__confirm"
+              expand="block"
+              [disabled]="isSubmitting()"
+              (click)="confirm()"
+            >
+              @if (isSubmitting()) {
+                <ion-spinner name="crescent" />
+              } @else {
+                Confirmar cita
+              }
+            </ion-button>
+          </section>
+        }
+      }
+
+      @if (step() !== 'resumen' && hasResources()) {
+        <ion-button
+          class="booking-page__continue"
+          expand="block"
+          [disabled]="!canContinue()"
+          (click)="continue()"
+        >
+          Continuar
+        </ion-button>
+      }
+
+      @if (hasChoices()) {
+        <ion-button
+          class="booking-page__restart"
+          expand="block"
+          fill="clear"
+          (click)="restart()"
+        >
+          Empezar de nuevo
+        </ion-button>
+      }
+    }
+  </div>
+
+  <ion-alert
+    [isOpen]="exitAlertOpen()"
+    header="¿Salir de la reserva?"
+    message="Se perderá lo que llevas elegido."
+    [buttons]="exitButtons"
+    (didDismiss)="onExitAlertDismissed()"
+  />
+
+  <!-- La cuenta se pide aquí, al confirmar, con lo elegido ya a salvo. -->
+  <ion-modal
+    class="booking-prompt"
+    [isOpen]="authPromptOpen()"
+    [initialBreakpoint]="1"
+    [breakpoints]="[0, 1]"
+    (didDismiss)="onAuthPromptDismissed()"
+  >
+    <ng-template>
+      <div class="booking-prompt__body">
+        <h2 class="booking-prompt__title">Ya casi: sólo falta tu cuenta</h2>
+        <p class="booking-prompt__text">
+          Guardamos lo que elegiste: {{ barber()?.name }},
+          {{ service()?.name }} y la hora. Entra o crea tu cuenta —es gratis— y vuelves justo aquí para confirmar.
+        </p>
+
+        <ion-button
+          class="booking-prompt__cta"
+          expand="block"
+          (click)="goToRegister()"
+        >
+          Crear cuenta
+        </ion-button>
+
+        <ion-button
+          class="booking-prompt__secondary"
+          expand="block"
+          fill="clear"
+          (click)="goToLogin()"
+        >
+          Ya tengo cuenta — iniciar sesión
+        </ion-button>
+      </div>
+    </ng-template>
+  </ion-modal>
+</ion-content>

@@ -1,0 +1,31 @@
+@use "src/theme/tokens" as *;
+@use "src/theme/mixins" as *;
+
+.floor-plan-view {
+  @include stack($spacing-sm);
+
+  &__zones {
+    @include segment;
+  }
+
+  &__zone {
+    @include segment-option;
+  }
+
+  &__hint {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__empty {
+    @include card;
+
+    margin: 0;
+    padding: $spacing-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+}

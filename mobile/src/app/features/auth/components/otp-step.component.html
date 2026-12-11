@@ -1,0 +1,96 @@
+<div class="otp-step">
+  <span
+    class="auth-card__seal otp-step__seal"
+    [class.otp-step__seal--busy]="phase() === 'verifying'"
+    [class.otp-step__seal--done]="phase() === 'done'"
+  >
+    <ion-icon
+      [name]="phase() === 'done' ? 'checkmark-outline' : 'mail-outline'"
+      aria-hidden="true"
+    />
+  </span>
+
+  @if (phase() === 'done') {
+    <h1 class="auth-card__title otp-step__title">¡Listo!</h1>
+    <p class="auth-card__subtitle otp-step__text" role="status">Entrando…</p>
+  } @else {
+    <h1 class="auth-card__title otp-step__title">Revisa tu correo</h1>
+    <p class="auth-card__subtitle otp-step__text">
+      Te mandamos un código de 6 dígitos a
+      <strong class="otp-step__address">{{ email() }}</strong>. Cópialo o
+      escríbelo aquí y pulsa Ingresar.
+    </p>
+  }
+
+  <form class="auth-form" [formGroup]="form" (ngSubmit)="verify()">
+    <div
+      class="auth-form__field otp-step__field"
+      [class.otp-step__field--busy]="isBusy()"
+    >
+      <ion-input
+        class="auth-form__input otp-step__code"
+        formControlName="code"
+        [readonly]="isBusy()"
+        labelPlacement="stacked"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        enterkeyhint="go"
+        aria-describedby="otp-step-hint"
+        (ionInput)="onCodeInput($event)"
+      >
+        <span class="field-label" slot="label">Código</span>
+      </ion-input>
+    </div>
+
+    <p id="otp-step-hint" class="otp-step__hint">
+      Vale 10 minutos. Si no lo ves, busca en spam o promociones.
+    </p>
+
+    @if (isResent()) {
+      <ion-note class="otp-step__status" role="status" color="success">
+        Listo, te mandamos uno nuevo.
+      </ion-note>
+    }
+    @if (errorMessage(); as message) {
+      <ion-note class="auth-form__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+
+    <ion-button
+      class="auth-form__submit"
+      type="submit"
+      expand="block"
+      [disabled]="!canSubmit()"
+    >
+      @switch (phase()) {
+        @case ('verifying') {
+          <ion-spinner class="otp-step__spinner" name="crescent" />
+          Entrando…
+        }
+        @case ('done') {
+          <ion-icon class="otp-step__check" name="checkmark-outline" aria-hidden="true" />
+          Listo
+        }
+        @default {
+          Ingresar
+        }
+      }
+    </ion-button>
+
+    <ion-button
+      class="otp-step__resend"
+      expand="block"
+      fill="clear"
+      [disabled]="cooldown() > 0 || isSending() || isBusy()"
+      (click)="resend()"
+    >
+      @if (isSending()) {
+        <ion-spinner name="crescent" />
+      } @else {
+        {{ resendLabel() }}
+      }
+    </ion-button>
+  </form>
+</div>

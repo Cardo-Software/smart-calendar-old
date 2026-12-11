@@ -1,0 +1,43 @@
+<section class="slot-picker">
+  <h2 class="slot-picker__title">Hora</h2>
+
+  @if (isLoading()) {
+    <div class="slot-picker__loading" role="status">
+      <app-skeleton [count]="8" variant="slot" />
+      <span class="u-visually-hidden">Buscando horas libres</span>
+    </div>
+  } @else {
+    <ul class="slot-picker__grid">
+      @for (slot of slots(); track slot.startTime) {
+        <li class="slot-picker__cell">
+          <button
+            class="slot-picker__slot"
+            [class.slot-picker__slot--selected]="
+              slot.startTime === selectedStartTime() ||
+              slot.startTime === pendingStartTime()
+            "
+            type="button"
+            [disabled]="pendingStartTime() !== null"
+            [attr.aria-busy]="slot.startTime === pendingStartTime() || null"
+            (click)="selected.emit(slot)"
+          >
+            @if (slot.startTime === pendingStartTime()) {
+              <ion-spinner class="slot-picker__spinner" name="crescent" />
+              <span class="u-visually-hidden">Reservando {{ slot.startTime }}</span>
+            } @else {
+              {{ slot.startTime }}
+            }
+          </button>
+        </li>
+      } @empty {
+        <li class="slot-picker__empty">
+          <app-empty-state
+            icon="time-outline"
+            heading="Ese día no quedan huecos"
+            message="Prueba con otra fecha."
+          />
+        </li>
+      }
+    </ul>
+  }
+</section>

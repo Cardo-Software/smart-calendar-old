@@ -1,0 +1,168 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.services-page {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__error {
+    @include danger-notice;
+  }
+
+  &__empty-action {
+    @include cta;
+
+    align-self: stretch;
+    margin-top: $spacing-sm;
+  }
+}
+
+.service-list {
+  @include grouped-list;
+
+  // Las filas entran una tras otra; al refrescar sólo entra la que es nueva.
+  &__item {
+    @include grouped-item;
+    @include enter-staggered;
+
+    &--leaving {
+      @include leave;
+    }
+  }
+
+  &__button {
+    @include stack($spacing-2xs);
+    @include grouped-row;
+    @include tappable;
+
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__head {
+    @include row($spacing-sm);
+
+    justify-content: space-between;
+  }
+
+  &__name {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__price {
+    flex: none;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__meta {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__offered {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+
+    @include truncate;
+  }
+
+  // Un servicio que no ofrece nadie no se puede reservar: se dice, no se
+  // deja pasar como si estuviera bien.
+  &__unoffered {
+    color: $color-warning;
+    font-size: $font-size-sm;
+  }
+}
+// El editor es una hoja, como la de una mesa: el gris de fondo debajo de los
+// campos blancos.
+.service-editor {
+  &__content {
+    --background: #{$color-surface};
+  }
+}
+
+.service-form {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: $spacing-sm;
+  }
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__hint {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__offered {
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+// Quién ofrece qué: se marca y se desmarca, así que son botones y no una
+// lista de casillas, que en el teléfono cuestan más de acertar.
+.picker {
+  @include row($spacing-sm);
+
+  flex-wrap: wrap;
+  margin: $spacing-sm 0 0;
+  padding: 0;
+  list-style: none;
+
+  &__chip {
+    @include raised;
+
+    min-height: $touch-target-min;
+    padding: $spacing-xs $spacing-md;
+    border-radius: $radius-full;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    cursor: pointer;
+
+    &--on {
+      @include selected;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}

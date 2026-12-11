@@ -1,0 +1,182 @@
+// Material compartido por las pantallas de la sesión: entrar, registrarse y
+// meter el código del correo. Viven en el mismo sitio y se ven igual —misma
+// marca, mismo título grande, mismos campos blancos sobre el gris—, así que el
+// bloque se escribe una vez aquí y cada página lo trae con @use en lugar de
+// repetirlo.
+
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.auth-page {
+  @include stack($spacing-lg);
+
+  justify-content: center;
+  min-height: 100%;
+  padding: $spacing-lg $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+
+    @include page-column;
+  }
+}
+
+.auth-brand {
+  @include row($spacing-sm);
+
+  justify-content: center;
+
+  &__mark {
+    @include accent-fill;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: $radius-sm;
+    font-size: $font-size-md;
+  }
+
+  &__name {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+}
+
+// El cuerpo de la pantalla. No es una tarjeta: el título va suelto sobre el
+// fondo, como en iOS, y la tarjeta la ponen los campos, uno a uno.
+.auth-card {
+  &__title {
+    @include large-title;
+  }
+
+  &__subtitle {
+    margin: $spacing-xs 0 $spacing-lg;
+    color: $color-text-secondary;
+    font-size: $font-size-md;
+  }
+
+  // Acuse de una pantalla que ya no pide nada: el icono hace de titular y
+  // deja claro de un vistazo que el paso salió bien.
+  &__seal {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto $spacing-md;
+    background: $color-action-primary;
+    border-radius: 50%;
+    color: $color-text-on-action;
+    font-size: $font-size-xl;
+  }
+
+  &__alternative {
+    margin: $spacing-lg 0 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+
+  &__link {
+    @include touch-area;
+
+    color: $color-action-primary;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    // Un botón —no navega: cambia de paso— que se ve como los demás enlaces.
+    &--button {
+      padding: 0 $spacing-sm;
+      background: none;
+      border: 0;
+      font-family: inherit;
+      font-size: inherit;
+      cursor: pointer;
+    }
+  }
+}
+
+.auth-form {
+  @include stack($spacing-md);
+
+  &__field {
+    @include field;
+
+    position: relative;
+
+    &--with-action {
+      padding-right: $touch-target-min;
+    }
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  /// Ojo de mostrar/ocultar contraseña, sobre el hueco del campo.
+  &__reveal {
+    position: absolute;
+    top: 50%;
+    right: $spacing-2xs;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    background: none;
+    border: none;
+    border-radius: 50%;
+    color: $color-text-secondary;
+    font-size: $font-size-lg;
+    transform: translateY(-50%);
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  /// Cambiar entre entrar con código y con contraseña, bajo el botón.
+  &__switch {
+    margin: 0;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+
+  &__hint {
+    display: block;
+    margin-top: -$spacing-sm;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+
+    &--error {
+      color: $color-danger;
+    }
+  }
+
+  &__submit {
+    @include cta;
+
+    margin-top: $spacing-xs;
+  }
+}

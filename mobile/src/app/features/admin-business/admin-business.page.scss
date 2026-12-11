@@ -1,0 +1,222 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.admin-business-page {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+}
+
+.business-photo {
+  @include stack($spacing-sm);
+
+  align-items: center;
+
+  &__image {
+    display: flex;
+    flex-direction: column;
+    gap: $spacing-xs;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: $radius-lg;
+    object-fit: cover;
+
+    @include well;
+
+    &--empty {
+      background: $color-surface-tint;
+      color: $color-text-muted;
+      font-size: $font-size-xl;
+    }
+  }
+
+  &__placeholder {
+    font-size: $font-size-xs;
+  }
+
+  // El campo de archivo va oculto dentro de la etiqueta: pulsar la etiqueta
+  // abre el selector del sistema, y así el control se ve como un botón más.
+  &__upload {
+    @include row($spacing-sm);
+
+    min-height: $touch-target-min;
+    padding: $spacing-xs $spacing-md;
+    border-radius: $radius-full;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    cursor: pointer;
+
+    @include raised;
+    @include tappable;
+
+    &:focus-within {
+      @include focus-ring;
+    }
+  }
+
+  &__upload-text {
+    font-weight: $font-weight-medium;
+  }
+}
+
+.business-form {
+  @include stack($spacing-md);
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__hint {
+    display: block;
+    margin-top: -$spacing-sm;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+
+    &--error {
+      color: $color-danger;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  &__submit {
+    @include cta;
+  }
+}
+
+.business-account {
+  @include stack($spacing-2xs);
+  @include card;
+
+  // Fuera de la tarjeta y discreto a propósito: es lo menos que se busca.
+  &__delete {
+    align-self: center;
+    min-height: $touch-target-min;
+    padding: 0 $spacing-md;
+    background: none;
+    border: 0;
+    color: $color-text-secondary;
+    font-family: inherit;
+    font-size: $font-size-sm;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  align-items: center;
+  padding: $spacing-lg;
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    margin-bottom: $spacing-xs;
+    background: $color-action-primary;
+    border-radius: 50%;
+    color: $color-text-on-action;
+    font-size: $font-size-lg;
+  }
+
+  &__username {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__role {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__logout {
+    --border-radius: #{$radius-md};
+
+    width: 100%;
+    min-height: $touch-target-min;
+    margin-top: $spacing-sm;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+// Los recordatorios no son ficha de escaparate: se separan con su propia
+// tarjeta para que no parezcan un campo más del formulario de arriba. El
+// campo de dentro va hundido: blanco sobre blanco no se vería.
+.business-reminders {
+  @include stack($spacing-sm);
+  @include card;
+
+  padding: $spacing-md;
+
+  &__field {
+    @include well;
+
+    padding: $spacing-2xs $spacing-sm;
+    border-radius: $radius-md;
+  }
+}
+
+// La puerta al catálogo. Es otra pantalla, no un campo, así que se lee como
+// una fila con su flecha y no como parte del formulario.
+.business-link {
+  @include row($spacing-sm);
+
+  width: 100%;
+  min-height: $touch-target-min;
+  padding: $spacing-md;
+  border: none;
+  color: $color-text-primary;
+  font-size: $font-size-md;
+  text-align: left;
+  cursor: pointer;
+
+  @include card;
+  @include tappable;
+
+  // Como una fila de Ajustes: el icono en el color del giro, el nombre en la
+  // tinta de siempre y la flecha apagada.
+  &__icon {
+    color: $color-action-primary;
+    font-size: $font-size-lg;
+  }
+
+  &__label {
+    flex: 1;
+  }
+
+  &__chevron {
+    color: $color-text-muted;
+  }
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

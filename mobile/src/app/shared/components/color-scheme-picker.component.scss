@@ -1,0 +1,32 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.color-scheme-picker {
+  @include stack($spacing-sm);
+  @include card;
+
+  padding: $spacing-md;
+
+  &__title {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__segment {
+    @include segment;
+  }
+
+  // Con icono encima del nombre: el botón es más alto que el de un filtro.
+  &__option {
+    @include segment-option;
+
+    min-height: $touch-target-min;
+    font-size: $font-size-xs;
+  }
+
+  &__hint {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}

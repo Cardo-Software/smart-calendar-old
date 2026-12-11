@@ -1,0 +1,91 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        aria-label="Volver a clientes"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ client()?.name || 'Cliente' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="client-detail__content page-content">
+  <div class="client-detail">
+    @if (isLoading()) {
+      <app-skeleton [count]="5" />
+    } @else if (client(); as person) {
+      <section class="client-card">
+        <span class="client-card__avatar">{{ initials(person.name) }}</span>
+        <h1 class="client-card__name">{{ person.name }}</h1>
+
+        <div class="client-card__links">
+          <a class="client-card__link" [href]="'tel:' + person.phone">
+            <ion-icon name="call-outline" aria-hidden="true" />
+            {{ person.phone }}
+          </a>
+
+          @if (person.email; as email) {
+            <a class="client-card__link" [href]="'mailto:' + email">
+              <ion-icon name="mail-outline" aria-hidden="true" />
+              {{ email }}
+            </a>
+          } @else {
+            <p class="client-card__note">
+              Sin correo: no recibe avisos de sus citas.
+            </p>
+          }
+        </div>
+
+        @if (!person.hasAccess) {
+          <p class="client-card__note">
+            Ficha sin cuenta: no puede entrar a la app a ver sus citas.
+          </p>
+        }
+      </section>
+
+      <section class="client-history">
+        <h2 class="client-history__title">Historial</h2>
+
+        <ul class="client-history__list">
+          @for (booking of person.bookings; track booking.id) {
+            <li class="client-history__item">
+              <button
+                class="history-row"
+                type="button"
+                (click)="openBooking(booking)"
+              >
+                <span class="history-row__info">
+                  <span class="history-row__when">
+                    {{ readableDate(booking) }} · {{ booking.startTime }}
+                  </span>
+                  <span class="history-row__what">
+                    {{ booking.service.name }} · {{ booking.resource.name }}
+                  </span>
+                </span>
+
+                <app-status-tag
+                  class="history-row__status"
+                  [status]="booking.status"
+                />
+              </button>
+            </li>
+          } @empty {
+            <li class="client-history__empty">
+              Todavía no tiene reservas.
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
+    @if (errorMessage(); as message) {
+      <ion-note class="client-detail__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+  </div>
+</ion-content>

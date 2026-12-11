@@ -1,0 +1,18 @@
+# Dependencias
+node_modules
+
+# Build
+dist
+*.tsbuildinfo
+
+# Entorno — nunca versionar
+.env
+.env.local
+.env.*.local
+
+# Cliente Prisma generado
+/src/generated/prisma
+
+# Logs y cobertura
+*.log
+coverage

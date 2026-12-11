@@ -1,0 +1,375 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.dashboard-page {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__welcome {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-bold;
+  }
+
+  &__day {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    text-transform: capitalize;
+  }
+
+  &__heading {
+    @include section-label;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  &__skeleton {
+    @include stack($spacing-lg);
+  }
+}
+
+// El enlace del negocio: lo que el dueño tiene que tener siempre a mano para
+// mandárselo a sus clientes.
+.public-link {
+  @include card;
+  @include stack($spacing-sm);
+
+  padding: $spacing-md;
+
+  @include enter;
+
+  &__head {
+    @include row($spacing-md);
+  }
+
+  &__icon {
+    @include icon-tile;
+
+    font-size: $font-size-lg;
+  }
+
+  &__text {
+    @include stack($spacing-2xs);
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-bold;
+  }
+
+  &__hint {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__url {
+    @include well;
+
+    display: block;
+    padding: $spacing-sm $spacing-md;
+    border-radius: $radius-md;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    text-decoration: none;
+    word-break: break-all;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__actions {
+    @include row($spacing-xs);
+
+    flex-wrap: wrap;
+  }
+
+  &__action {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+// Lo que falta para arrancar. Se va en cuanto está todo, así que puede
+// permitirse ocupar el sitio de arriba mientras existe.
+.setup-card {
+  @include card;
+
+  padding: $spacing-md;
+
+  @include enter($stagger-step * 1);
+
+  &__title {
+    @include row($spacing-sm);
+
+    margin: 0 0 $spacing-sm;
+    color: $color-warning;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-bold;
+  }
+
+  &__list {
+    @include stack($spacing-2xs);
+
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  &__button {
+    @include row($spacing-sm);
+
+    width: 100%;
+    min-height: $touch-target-min;
+    padding: 0;
+    background: none;
+    border: none;
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+    text-align: left;
+    cursor: pointer;
+
+    &:disabled {
+      color: $color-text-muted;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__label {
+    flex: 1;
+  }
+
+  &__icon {
+    color: $color-text-muted;
+    font-size: $font-size-lg;
+  }
+
+  &__step--done &__icon {
+    color: $color-success;
+  }
+}
+
+// Los cuatro números del día, en una sola tarjeta y separados por una línea
+// de un pelo: son la misma lectura del día partida en cuatro. El total manda
+// sobre el resto con el color del giro.
+.counters {
+  @include card;
+
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: $spacing-sm 0;
+
+  @include enter($stagger-step * 2);
+
+  &__item {
+    @include stack($spacing-2xs);
+
+    align-items: center;
+    padding: $spacing-xs $spacing-2xs;
+    color: $color-text-primary;
+    text-align: center;
+
+    & + & {
+      border-left: 1px solid $color-separator;
+    }
+
+    &--total {
+      color: $color-action-primary;
+    }
+  }
+
+  &__value {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    line-height: $line-height-sm;
+  }
+
+  &__label {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: $spacing-sm;
+
+  @include enter($stagger-step * 3);
+
+  &__item {
+    @include stack($spacing-2xs);
+
+    align-items: center;
+    padding: $spacing-md;
+    color: $color-action-primary;
+
+    @include card;
+  }
+
+  &__value {
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__label {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}
+
+// La puerta a la analítica: una fila suelta, como las de los Ajustes.
+.analytics-link {
+  @include card;
+  @include row($spacing-md);
+  @include tappable;
+
+  width: 100%;
+  min-height: $touch-target-min;
+  padding: $spacing-sm $spacing-md;
+  border: none;
+  color: $color-text-primary;
+  text-align: left;
+  cursor: pointer;
+
+  @include enter($stagger-step * 3);
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &__icon {
+    @include icon-tile;
+
+    font-size: $font-size-lg;
+  }
+
+  &__text {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__title {
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__hint {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__chevron {
+    color: $color-text-muted;
+  }
+}
+
+.occupancy {
+  @include enter($stagger-step * 4);
+
+  &__list {
+    @include card;
+    @include stack($spacing-md);
+
+    margin: 0;
+    padding: $spacing-md;
+    list-style: none;
+  }
+
+  &__head {
+    @include row($spacing-sm);
+
+    justify-content: space-between;
+    margin-bottom: $spacing-xs;
+    font-size: $font-size-sm;
+  }
+
+  &__name {
+    color: $color-text-primary;
+    font-weight: $font-weight-medium;
+  }
+
+  &__percent {
+    color: $color-text-secondary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__bar {
+    height: 6px;
+    background: $color-fill;
+    border-radius: $radius-full;
+    overflow: hidden;
+  }
+
+  &__fill {
+    display: block;
+    height: 100%;
+    background: $color-action-primary;
+    border-radius: $radius-full;
+  }
+}
+
+.next-bookings {
+  @include enter($stagger-step * 5);
+
+  &__list {
+    @include grouped-list;
+  }
+
+  &__item {
+    @include grouped-item;
+  }
+
+  &__button {
+    @include stack($spacing-2xs);
+    @include grouped-row;
+    @include tappable;
+
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__when {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+    text-transform: capitalize;
+  }
+
+  &__who {
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+  }
+
+  &__where {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+}

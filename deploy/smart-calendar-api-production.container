@@ -1,0 +1,41 @@
+# Quadlet rootless de la API (production). Copiar a ~/.config/containers/systemd/ y
+# dejar su env file en ~/.config/smart-calendar/ (ver README.md).
+#
+# Escucha sólo en 127.0.0.1:3310; Cloudflare Tunnel la publica en
+# smart-calendar-api.delta-labs.tech.
+[Unit]
+Description=Smart Calendar API (production)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=registry.digitalocean.com/container-registry-cluster/smart-calendar-api:production
+ContainerName=smart-calendar-api-production
+AutoUpdate=registry
+
+# Claves de runtime de api/.env.example (modo 600). Podman lee los valores
+# literalmente: sin comillas.
+EnvironmentFile=%h/.config/smart-calendar/api-production.env
+# Environment gana sobre EnvironmentFile, así que estas valen diga lo que diga
+# el env file:
+# - NODE_ENV=production en todo entorno desplegado.
+# - PORT es fijo dentro del contenedor; sólo cambia el puerto publicado.
+Environment=NODE_ENV=production
+Environment=PORT=3000
+PublishPort=127.0.0.1:3310:3000
+
+# Sólo vida: /api/health responde 200 también con la base caída
+# ("degraded"), y matar el contenedor durante una caída de MySQL no ayudaría.
+HealthCmd=node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+HealthInterval=30s
+HealthRetries=3
+HealthStartPeriod=30s
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+# Margen para el primer pull de la imagen.
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

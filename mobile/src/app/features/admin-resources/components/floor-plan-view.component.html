@@ -1,0 +1,44 @@
+<section class="floor-plan-view">
+  @if (visible(); as plan) {
+    @if (tabs().length > 1) {
+      <ion-segment
+        class="floor-plan-view__zones"
+        scrollable="true"
+        [value]="plan.id"
+        (ionChange)="choose($event)"
+      >
+        @for (tab of tabs(); track tab.id) {
+          <ion-segment-button class="floor-plan-view__zone" [value]="tab.id">
+            {{ tab.label }}
+          </ion-segment-button>
+        }
+      </ion-segment>
+    }
+
+    <app-floor-plan-canvas
+      [cols]="plan.cols"
+      [rows]="plan.rows"
+      [tables]="tables()"
+      [elements]="plan.elements"
+      [label]="'Plano: ' + (plan.name ?? 'salón')"
+      (tablePick)="tablePick.emit($event)"
+    />
+
+    <p class="floor-plan-view__hint">
+      Toca una mesa para ver o cambiar sus datos. Para moverlas o dibujar el
+      salón, entra a tu panel desde la web.
+    </p>
+  } @else {
+    <p class="floor-plan-view__empty">
+      Todavía no hay plano. Ármalo desde tu panel en la web: ahí acomodas las
+      mesas, las paredes y la barra.
+    </p>
+  }
+
+  @if (unplaced() > 0) {
+    <p class="floor-plan-view__hint">
+      {{ unplaced() }} {{ unplaced() === 1 ? "mesa está" : "mesas están" }}
+      fuera del plano: se reservan desde la lista.
+    </p>
+  }
+</section>

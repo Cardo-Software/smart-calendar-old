@@ -1,0 +1,214 @@
+<app-page-header title="Agenda" [subtitle]="activeCount() + ' reservas activas en la vista'">
+  <p-button label="Nueva reserva" icon="pi pi-plus" (onClick)="createOpen.set(true)" />
+</app-page-header>
+
+<section class="sc-card mb-5 flex flex-col gap-4 p-3 sm:p-4 md:p-5">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <p-selectbutton
+      [options]="viewOptions"
+      [ngModel]="view()"
+      (ngModelChange)="view.set($event)"
+      optionLabel="label"
+      optionValue="value"
+      [allowEmpty]="false"
+    >
+    </p-selectbutton>
+    <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+      <p-select
+        [options]="resourceOptions()"
+        optionLabel="label"
+        optionValue="value"
+        [ngModel]="resourceFilter()"
+        (ngModelChange)="resourceFilter.set($event)"
+        styleClass="min-w-0 flex-1 sm:w-52 sm:flex-none"
+      >
+      </p-select>
+      <p-button label="Hoy" [text]="true" size="small" (onClick)="date.set(todayKey)" />
+    </div>
+  </div>
+  <app-week-strip
+    [selected]="date()"
+    (selectedChange)="date.set($event)"
+    [allowPast]="true"
+    [timeZone]="auth.business()?.timezone"
+  />
+</section>
+
+@if (loading()) {
+  <app-skeleton [count]="5" height="4rem" />
+} @else if (error()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="load()" />
+  </app-empty-state>
+} @else if (view() === 'day') {
+  @if (bookings().length === 0) {
+    <app-empty-state
+      icon="pi pi-calendar"
+      title="Sin reservas este día"
+      description="Crea una desde mostrador o comparte tu página pública."
+    >
+      <p-button
+        label="Nueva reserva"
+        icon="pi pi-plus"
+        [outlined]="true"
+        (onClick)="createOpen.set(true)"
+      />
+    </app-empty-state>
+  } @else {
+    <ul class="sc-group sc-stagger m-0 list-none p-0">
+      @for (booking of bookings(); track booking.id) {
+        <li class="sc-enter" animate.leave="sc-leave">
+          <button
+            type="button"
+            class="sc-row w-full cursor-pointer py-3.5 text-left"
+            (click)="open(booking)"
+          >
+            <div class="w-14 shrink-0 sm:w-16">
+              <p class="text-ink-500 text-base font-bold tabular-nums">{{ booking.startTime }}</p>
+              <p class="text-ink-300 text-xs tabular-nums">{{ booking.endTime }}</p>
+            </div>
+            <!-- En el teléfono no cabe junto al estado: el nombre ya dice quién es. -->
+            <app-avatar class="max-sm:hidden" [name]="booking.client.name" />
+            <div class="min-w-0 flex-1">
+              <p class="text-ink-500 truncate font-semibold">{{ booking.client.name }}</p>
+              <p class="text-ink-300 truncate text-sm">
+                {{ booking.service.name }} · {{ booking.resource.name }}
+                @if (booking.partySize) {
+                  · {{ booking.partySize }} personas
+                }
+              </p>
+            </div>
+            @if (booking.loyaltyReward) {
+              <app-free-badge />
+            }
+            <app-status-badge [status]="booking.status" />
+            <i
+              class="pi pi-chevron-right text-ink-200 hidden text-xs sm:block"
+              aria-hidden="true"
+            ></i>
+          </button>
+        </li>
+      }
+    </ul>
+  }
+} @else {
+  <div class="sc-stagger grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-7">
+    @for (day of weekDays(); track day.key) {
+      <section
+        class="sc-card sc-enter flex min-w-0 flex-col gap-2 p-3"
+        [class]="day.key === todayKey ? '!border-primary-300' : ''"
+      >
+        <button
+          type="button"
+          class="text-ink-500 flex cursor-pointer items-center justify-between border-none bg-transparent px-1 text-left text-sm font-semibold"
+          (click)="date.set(day.key); view.set('day')"
+        >
+          <span [class.text-primary-700]="day.key === todayKey"
+            >{{ weekdayShortLabels[day.weekday] }} {{ day.dayNumber }}</span
+          >
+          <span
+            class="bg-canvas text-ink-400 rounded-full px-2 py-0.5 text-xs font-semibold tabular-nums"
+            >{{ day.bookings.length }}</span
+          >
+        </button>
+        @for (booking of day.bookings; track booking.id) {
+          <button
+            type="button"
+            class="sc-chip flex w-full cursor-pointer flex-col items-start gap-1 px-2.5 py-2 text-left"
+            (click)="open(booking)"
+          >
+            <span class="text-ink-500 text-xs font-bold"
+              >{{ booking.startTime }}
+              <span class="text-ink-300 font-normal">· {{ booking.resource.name }}</span></span
+            >
+            <span class="text-ink-500 truncate text-xs">{{ booking.client.name }}</span>
+            <span class="flex flex-wrap gap-1">
+              <app-status-badge [status]="booking.status" />
+              @if (booking.loyaltyReward) {
+                <app-free-badge />
+              }
+            </span>
+          </button>
+        }
+        @if (day.bookings.length === 0) {
+          <p class="text-ink-300 px-1 text-xs">—</p>
+        }
+      </section>
+    }
+  </div>
+}
+
+<!-- Alta desde mostrador -->
+<p-dialog
+  [visible]="createOpen()"
+  (visibleChange)="createOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  header="Nueva reserva"
+  [style]="{ width: '44rem' }"
+  [breakpoints]="{ '760px': '94vw' }"
+>
+  @if (createOpen() && auth.business(); as business) {
+    @if (auth.vertical(); as vertical) {
+      <app-booking-form
+        [slug]="business.slug"
+        [timeZone]="business.timezone"
+        [resources]="catalog.publicCatalog().resources"
+        [services]="catalog.publicCatalog().services"
+        [vertical]="vertical"
+        [desk]="true"
+        [preset]="{ date: date() }"
+        [submitting]="createBusy()"
+        [submitError]="createError()"
+        (submitted)="create($event)"
+      />
+    }
+  }
+</p-dialog>
+
+<app-booking-detail-dialog
+  [visible]="detailOpen()"
+  (visibleChange)="detailOpen.set($event)"
+  [booking]="selected()"
+  [desk]="true"
+  [busy]="actionBusy()"
+  [error]="actionError()"
+  (action)="onAction($event)"
+/>
+
+<!-- Reagendar -->
+<p-dialog
+  [visible]="rescheduleOpen()"
+  (visibleChange)="rescheduleOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  header="Reagendar"
+  [style]="{ width: '44rem' }"
+  [breakpoints]="{ '760px': '94vw' }"
+>
+  @if (rescheduleOpen() && selected(); as booking) {
+    @if (auth.business(); as business) {
+      @if (auth.vertical(); as vertical) {
+        <app-booking-form
+          [slug]="business.slug"
+          [timeZone]="business.timezone"
+          [resources]="catalog.publicCatalog().resources"
+          [services]="catalog.publicCatalog().services"
+          [vertical]="vertical"
+          [preset]="{
+            resourceId: booking.resource.id,
+            serviceId: booking.service.id,
+            date: booking.date,
+            partySize: booking.partySize,
+          }"
+          [submitting]="rescheduleBusy()"
+          [submitError]="rescheduleError()"
+          submitLabel="Reagendar"
+          (submitted)="reschedule($event)"
+        />
+      }
+    }
+  }
+</p-dialog>

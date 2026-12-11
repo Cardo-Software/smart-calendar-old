@@ -1,0 +1,137 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.portfolio-editor {
+  @include stack($spacing-sm);
+
+  &__head {
+    @include row($spacing-sm);
+
+    justify-content: space-between;
+  }
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-medium;
+  }
+
+  &__add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    border: none;
+    border-radius: 50%;
+    color: $color-action-primary;
+    font-size: $font-size-lg;
+    cursor: pointer;
+
+    @include raised;
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__list {
+    @include stack($spacing-md);
+
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  &__empty {
+    padding: $spacing-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+
+  &__error {
+    margin: 0;
+    color: $color-danger;
+    font-size: $font-size-xs;
+  }
+
+  &__save {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+.portfolio-pair {
+  @include row($spacing-sm);
+  @include card;
+
+  padding: $spacing-sm;
+
+  &__photos {
+    display: grid;
+    flex: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: $spacing-sm;
+    min-width: 0;
+  }
+
+  &__remove {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    border: none;
+    border-radius: 50%;
+    background: none;
+    color: $color-danger;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+// El campo de archivo va oculto dentro de la etiqueta: tocar la foto —o su
+// hueco— abre el selector del sistema.
+.portfolio-slot {
+  @include stack($spacing-2xs);
+
+  cursor: pointer;
+
+  &:focus-within {
+    @include focus-ring;
+  }
+
+  &__caption {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: $radius-sm;
+    object-fit: cover;
+
+    @include well;
+
+    &--empty {
+      color: $color-text-muted;
+      font-size: $font-size-lg;
+    }
+  }
+}

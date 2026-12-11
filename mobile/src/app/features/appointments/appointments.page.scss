@@ -1,0 +1,160 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.appointments-page {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__empty-action {
+    @include cta;
+
+    align-self: stretch;
+    margin-top: $spacing-sm;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+.appointments-filter {
+  @include segment;
+
+  &__option {
+    @include segment-option;
+  }
+}
+
+.appointments-list {
+  @include grouped-list;
+
+  &__item {
+    @include grouped-item;
+  }
+}
+
+.appointment-detail {
+  --background: #{$color-surface};
+  --border-radius: #{$radius-lg};
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__body {
+    @include stack($spacing-lg);
+
+    align-items: stretch;
+    padding: $spacing-md;
+  }
+
+  // Los datos de la cita, como una lista agrupada: una tarjeta y una línea
+  // de un pelo entre dato y dato.
+  &__list {
+    @include card;
+
+    padding: 0 $spacing-md;
+    margin: 0;
+  }
+
+  // El icono ocupa las dos líneas a la izquierda y el dato va debajo de su
+  // etiqueta, no enfrentado a ella: así la columna se lee de arriba abajo
+  // en vez de saltar de un borde al otro.
+  &__row {
+    @include grouped-item;
+
+    display: grid;
+    grid-template-areas: 'icon label' 'icon value';
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    column-gap: $spacing-md;
+    padding: $spacing-sm + $spacing-xs 0;
+  }
+
+  // `contents` disuelve el <dt> para que el cuadrito y la etiqueta sean
+  // celdas de la rejilla; sin él la pareja dt/dd no podría partirse.
+  &__term {
+    display: contents;
+  }
+
+  &__icon {
+    @include icon-tile(32px);
+
+    grid-area: icon;
+    border-radius: $radius-sm;
+  }
+
+  &__label {
+    grid-area: label;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__value {
+    grid-area: value;
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__actions {
+    @include stack($spacing-sm);
+  }
+
+  &__action {
+    --border-radius: #{$radius-md};
+    --box-shadow: none;
+
+    min-height: $touch-target-min;
+    font-weight: $font-weight-semibold;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+.appointment-review {
+  @include stack($spacing-sm);
+  @include card;
+
+  align-items: center;
+  padding: $spacing-md;
+
+  &__question,
+  &__thanks {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+  }
+
+  &__stars {
+    @include row($spacing-xs);
+  }
+
+  &__star {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    background: none;
+    border: none;
+    color: $color-warning;
+    font-size: $font-size-lg;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}

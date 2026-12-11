@@ -1,0 +1,165 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// La tarjeta, la marca y los campos son los mismos que en el login.
+@use './auth';
+
+.signup-progress {
+  @include row($spacing-sm);
+
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__step {
+    @include row($spacing-xs);
+
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+
+    &--reached {
+      color: $color-action-primary;
+    }
+  }
+
+  // Cada paso alcanzable se toca para ir ahí; el actual y los que aún no se
+  // pueden alcanzar quedan quietos.
+  &__button {
+    @include row($spacing-xs);
+    @include tappable;
+
+    min-height: $touch-target-min;
+    padding: 0 $spacing-xs;
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__number {
+    @include raised;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    font-weight: $font-weight-bold;
+
+    &--reached {
+      @include accent-fill;
+
+      border-color: transparent;
+    }
+  }
+}
+
+.signup-verticals {
+  @include stack($spacing-sm);
+
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  &__option {
+    @include raised;
+    @include row($spacing-md);
+    @include tappable;
+
+    width: 100%;
+    min-height: $touch-target-min;
+    padding: $spacing-sm $spacing-md;
+    text-align: left;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+
+    &--selected {
+      border-color: $color-action-primary;
+    }
+  }
+
+  &__icon {
+    @include icon-tile;
+
+    font-size: $font-size-lg;
+  }
+
+  &__text {
+    @include stack($spacing-2xs);
+  }
+
+  &__name {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__hint {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+}
+
+.signup-slug {
+  &__prefix {
+    padding-right: $spacing-2xs;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__preview {
+    color: $color-action-primary;
+    font-weight: $font-weight-medium;
+    word-break: break-all;
+  }
+}
+
+.signup-select {
+  --padding-start: #{$spacing-sm};
+  --padding-end: #{$spacing-sm};
+
+  @include labelled-field;
+
+  min-height: $touch-target-min;
+  color: $color-text-primary;
+  font-size: $font-size-sm;
+}
+
+.signup-back {
+  @include row($spacing-xs);
+  @include tappable;
+
+  justify-content: center;
+  width: 100%;
+  min-height: $touch-target-min;
+  margin-top: $spacing-sm;
+  background: none;
+  border: none;
+  color: $color-text-secondary;
+  font-size: $font-size-sm;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+}

@@ -1,0 +1,380 @@
+<div class="flex flex-col gap-4">
+  <!-- Encabezado -->
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-brand-navy-500 text-lg font-semibold sm:text-xl">Cronograma del día</h1>
+      <p class="text-brand-navy-300 text-sm capitalize">{{ formattedSelectedDate() }}</p>
+    </div>
+    <p-button
+      label="Nueva cita"
+      icon="pi pi-plus"
+      (onClick)="newAppointmentDialogVisible.set(true)"
+      styleClass="shrink-0"
+    />
+  </div>
+
+  <!-- Controles: navegación de fecha y filtro de barbero -->
+  <div class="flex flex-wrap items-end justify-between gap-3">
+    <!-- La navegación de fecha ocupa la fila entera en móvil: el campo del
+         calendario por sí solo ya casi llena el ancho de un teléfono. -->
+    <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+      <button
+        type="button"
+        class="neu-raised neu-interactive text-brand-navy-400 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full"
+        (click)="shiftDate(-1)"
+        aria-label="Día anterior"
+      >
+        <i class="pi pi-chevron-left text-sm"></i>
+      </button>
+
+      <p-datepicker
+        appendTo="body"
+        inputId="agenda-date"
+        dateFormat="yy-mm-dd"
+        [ngModel]="selectedDate()"
+        (ngModelChange)="onDateChange($event)"
+        styleClass="min-w-0 flex-1 sm:flex-none"
+      />
+
+      <button
+        type="button"
+        class="neu-raised neu-interactive text-brand-navy-400 flex h-9 w-9 cursor-pointer items-center justify-center rounded-full"
+        (click)="shiftDate(1)"
+        aria-label="Día siguiente"
+      >
+        <i class="pi pi-chevron-right text-sm"></i>
+      </button>
+
+      @if (isToday()) {
+        <span class="bg-primary-50 text-primary-600 rounded-full px-2.5 py-1 text-xs font-medium">
+          Hoy
+        </span>
+      } @else {
+        <button
+          type="button"
+          class="text-primary-600 cursor-pointer border-none bg-transparent text-xs font-medium underline"
+          (click)="goToToday()"
+        >
+          Ir a hoy
+        </button>
+      }
+    </div>
+
+    <div class="flex w-full flex-col gap-1 sm:w-auto">
+      <label for="agenda-barber" class="text-brand-navy-400 text-xs font-medium">Barbero</label>
+      <p-select
+        appendTo="body"
+        inputId="agenda-barber"
+        [options]="barbers()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Todos"
+        [showClear]="true"
+        [ngModel]="selectedBarberId()"
+        (ngModelChange)="onBarberFilterChange($event)"
+        styleClass="w-full sm:w-48"
+      />
+    </div>
+  </div>
+
+  <!-- Chips de resumen del día -->
+  <div class="grid grid-cols-3 gap-2 sm:gap-3">
+    <div class="neu-card rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3">
+      <p class="text-brand-navy-300 text-[11px] font-medium sm:text-xs">Citas hoy</p>
+      <p class="text-brand-navy-500 text-xl font-semibold sm:text-2xl">{{ totalCount() }}</p>
+    </div>
+    <div class="neu-card rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3">
+      <p class="text-brand-navy-300 text-[11px] font-medium sm:text-xs">Confirmadas</p>
+      <p class="text-xl font-semibold text-green-600 sm:text-2xl">{{ confirmedCount() }}</p>
+    </div>
+    <div class="neu-card rounded-2xl px-3 py-2.5 sm:px-4 sm:py-3">
+      <p class="text-brand-navy-300 text-[11px] font-medium sm:text-xs">Pendientes</p>
+      <p class="text-xl font-semibold text-amber-500 sm:text-2xl">{{ pendingCount() }}</p>
+    </div>
+  </div>
+
+  <!-- Cronograma -->
+  <div class="flex flex-col gap-4 lg:flex-row">
+    <div class="neu-card flex-1 overflow-x-auto rounded-2xl">
+      @if (loading()) {
+        <app-skeleton-lines
+          class="grid grid-cols-1 gap-3 p-4 sm:grid-cols-3 [&>span]:h-56 [&>span]:rounded-2xl"
+          [count]="3"
+        />
+      } @else if (barberColumns().length === 0) {
+        <div class="text-brand-navy-300 flex h-40 items-center justify-center text-sm">
+          No hay barberos para mostrar.
+        </div>
+      } @else {
+        <div class="relative mx-auto flex min-w-max">
+          <!-- Columna de horas -->
+          <div class="border-surface-100 w-16 shrink-0 border-r">
+            <div class="neu-surface border-surface-200 sticky top-0 z-10 h-12 border-b"></div>
+            <div class="relative" [style.height.px]="timelineHeight()">
+              @for (mark of hourMarks(); track mark.label) {
+                <span
+                  class="text-brand-navy-300 absolute right-2 -translate-y-1/2 text-xs"
+                  [style.top.px]="mark.topPx"
+                >
+                  {{ mark.label }}
+                </span>
+              }
+            </div>
+          </div>
+
+          <!-- Columnas por barbero -->
+          @for (col of barberColumns(); track col.barber.id) {
+            <div class="border-surface-100 w-44 shrink-0 border-r last:border-r-0 sm:w-60">
+              <div
+                class="neu-surface border-surface-200 sticky top-0 z-10 flex h-12 items-center gap-2 border-b px-3"
+              >
+                <span
+                  class="accent-time flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                >
+                  {{ initials(col.barber.name) }}
+                </span>
+                <div class="min-w-0 flex-1">
+                  <p class="text-brand-navy-500 truncate text-sm font-medium leading-tight">
+                    {{ col.barber.name }}
+                  </p>
+                  <p class="text-brand-navy-300 truncate text-xs leading-tight">
+                    {{ col.barber.specialty || 'Barbero' }}
+                  </p>
+                </div>
+                <span class="text-brand-navy-300 hidden shrink-0 text-xs sm:inline">
+                  {{ col.appointments.length }} citas
+                </span>
+              </div>
+
+              <div class="relative" [style.height.px]="timelineHeight()">
+                @for (mark of hourMarks(); track mark.label) {
+                  <div
+                    class="border-surface-100 absolute right-0 left-0 border-t"
+                    [style.top.px]="mark.topPx"
+                  ></div>
+                }
+
+                @for (appt of col.appointments; track appt.id) {
+                  <button
+                    type="button"
+                    class="absolute right-1 left-1 cursor-pointer overflow-hidden rounded-lg border px-2 py-1 text-left transition-shadow hover:shadow-md"
+                    [class.bg-primary-50]="appt.status !== 'CANCELLED'"
+                    [class.border-primary-200]="appt.status !== 'CANCELLED'"
+                    [class.bg-surface-100]="appt.status === 'CANCELLED'"
+                    [class.border-surface-200]="appt.status === 'CANCELLED'"
+                    [class.opacity-60]="appt.status === 'CANCELLED'"
+                    [class.ring-2]="selectedAppointment()?.id === appt.id"
+                    [class.ring-primary-400]="selectedAppointment()?.id === appt.id"
+                    [style.top.px]="appt.topPx"
+                    [style.height.px]="appt.heightPx"
+                    (click)="selectAppointment(appt)"
+                  >
+                    <p
+                      class="text-brand-navy-500 truncate text-xs font-semibold"
+                      [class.line-through]="appt.status === 'CANCELLED'"
+                    >
+                      {{ appt.client.name }}
+                    </p>
+                    <p class="text-brand-navy-300 truncate text-[11px]">
+                      {{ appt.startTime }} · {{ appt.service.name }}
+                    </p>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+
+          <!-- Indicador de hora actual -->
+          @if (nowIndicator(); as now) {
+            <div
+              class="pointer-events-none absolute right-0 left-16 z-20 flex items-center gap-1"
+              [style.top.px]="now.topPx + 48"
+            >
+              <span
+                class="text-primary-contrast bg-primary-500 -ml-1 rounded px-1.5 py-0.5 text-[10px] font-semibold"
+              >
+                {{ now.label }}
+              </span>
+              <div class="bg-primary-500 h-px flex-1"></div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Panel de detalle de la cita seleccionada -->
+    @if (selectedAppointment(); as sel) {
+      <div class="neu-card flex w-full flex-col gap-4 rounded-2xl p-4 lg:w-72">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <p class="text-brand-navy-300 text-xs">{{ sel.startTime }} - {{ sel.endTime }}</p>
+            <p class="text-brand-navy-500 text-base font-semibold">{{ sel.client.name }}</p>
+            <p class="text-brand-navy-300 text-xs">{{ sel.client.phone }}</p>
+          </div>
+          <button
+            type="button"
+            class="text-brand-navy-300 cursor-pointer border-none bg-transparent"
+            (click)="closeDetail()"
+            aria-label="Cerrar"
+          >
+            <i class="pi pi-times"></i>
+          </button>
+        </div>
+
+        <p-tag
+          [value]="appointmentStatusLabel(sel.status)"
+          [severity]="appointmentStatusSeverity(sel.status)"
+          styleClass="self-start"
+        />
+
+        <div class="border-surface-100 flex flex-col gap-2 border-t pt-3 text-sm">
+          <div class="flex justify-between">
+            <span class="text-brand-navy-300">Servicio</span>
+            <span class="text-brand-navy-500 font-medium">{{ sel.service.name }}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-brand-navy-300">Duración</span>
+            <span class="text-brand-navy-500 font-medium">
+              {{ sel.service.durationMinutes }} min
+            </span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-brand-navy-300">Barbero</span>
+            <span class="text-brand-navy-500 font-medium">{{ sel.barber.name }}</span>
+          </div>
+        </div>
+
+        <div class="border-surface-100 flex flex-col gap-2 border-t pt-3">
+          @if (sel.status === 'PENDING') {
+            <p-button
+              label="Confirmar cita"
+              icon="pi pi-check"
+              severity="success"
+              (onClick)="confirmAppointment(sel)"
+              styleClass="w-full"
+            />
+            <p-button
+              label="Solicitar confirmación"
+              icon="pi pi-envelope"
+              [outlined]="true"
+              [loading]="requestingConfirmation()"
+              (onClick)="requestConfirmation(sel)"
+              styleClass="w-full"
+            />
+          }
+          @if (sel.status !== 'CANCELLED') {
+            <p-button
+              label="Reagendar"
+              icon="pi pi-calendar"
+              [text]="true"
+              (onClick)="openRescheduleDialog(sel)"
+              styleClass="w-full"
+            />
+            <p-button
+              label="Cancelar cita"
+              icon="pi pi-times"
+              severity="danger"
+              [text]="true"
+              (onClick)="confirmCancel(sel)"
+              styleClass="w-full"
+            />
+          }
+        </div>
+      </div>
+    }
+  </div>
+</div>
+
+<p-dialog
+  header="Nueva cita"
+  [(visible)]="newAppointmentDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <app-booking-form [requireClientPicker]="true" (created)="onAppointmentCreated()" />
+</p-dialog>
+
+<p-dialog
+  header="Reagendar cita"
+  [(visible)]="rescheduleDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '24rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <div class="flex flex-col gap-4">
+    <div class="flex flex-col gap-2">
+      <label for="reschedule-barber">Barbero</label>
+      <p-select
+        appendTo="body"
+        inputId="reschedule-barber"
+        [options]="barbers()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Elige un barbero"
+        [ngModel]="rescheduleBarberId()"
+        (ngModelChange)="onRescheduleBarberChange($event)"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="reschedule-service">Servicio</label>
+      <p-select
+        appendTo="body"
+        inputId="reschedule-service"
+        [options]="rescheduleServices()"
+        optionLabel="name"
+        optionValue="id"
+        placeholder="Elige un servicio"
+        [disabled]="rescheduleServicesLoading()"
+        [ngModel]="rescheduleServiceId()"
+        (ngModelChange)="onRescheduleServiceChange($event)"
+        styleClass="w-full"
+      />
+      @if (!rescheduleServicesLoading() && rescheduleServices().length === 0) {
+        <p class="text-muted-color text-sm">Ese barbero no tiene servicios activos.</p>
+      }
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="reschedule-date">Nueva fecha</label>
+      <p-datepicker
+          appendTo="body"
+        inputId="reschedule-date"
+        dateFormat="yy-mm-dd"
+        [ngModel]="rescheduleDate()"
+        (ngModelChange)="onRescheduleDateChange($event)"
+        styleClass="w-full"
+      />
+    </div>
+
+    <div class="flex flex-col gap-2">
+      <label for="reschedule-time">Nueva hora</label>
+      <p-select
+          appendTo="body"
+        inputId="reschedule-time"
+        [options]="rescheduleSlots()"
+        placeholder="Elige una hora"
+        [disabled]="reschedulingLoading()"
+        [ngModel]="rescheduleTime()"
+        (ngModelChange)="rescheduleTime.set($event)"
+        styleClass="w-full"
+      />
+      @if (!reschedulingLoading() && rescheduleSlots().length === 0) {
+        <p class="text-muted-color text-sm">No hay horas disponibles ese día.</p>
+      }
+    </div>
+
+    <p-button
+      label="Confirmar cambio"
+      [disabled]="!rescheduleTime() || !rescheduleServiceId()"
+      (onClick)="submitReschedule()"
+      styleClass="w-full"
+    />
+  </div>
+</p-dialog>

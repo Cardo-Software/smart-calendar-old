@@ -1,0 +1,213 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.profile-page {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__logout {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  // Discreto a propósito: es lo último y lo menos que se busca.
+  &__delete {
+    align-self: center;
+    min-height: $touch-target-min;
+    padding: 0 $spacing-md;
+    background: none;
+    border: 0;
+    color: $color-text-secondary;
+    font-family: inherit;
+    font-size: $font-size-sm;
+    text-decoration: underline;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+}
+
+.profile-account {
+  @include stack($spacing-2xs);
+  @include card;
+
+  align-items: center;
+  padding: $spacing-lg;
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin-bottom: $spacing-xs;
+    background: $color-action-primary;
+    border-radius: 50%;
+    color: $color-text-on-action;
+    font-size: $font-size-xl;
+  }
+
+  &__username {
+    color: $color-text-primary;
+    font-size: $font-size-lg;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__role {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}
+
+.profile-form {
+  @include stack($spacing-md);
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__hint {
+    display: block;
+    margin-top: -$spacing-sm;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+
+    &--error {
+      color: $color-danger;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  // Correo sin confirmar: no es un error, pero sin él no llegan avisos.
+  &__verify {
+    $tint: rgb(#{$color-warning-rgb} / 12%);
+
+    @include stack($spacing-2xs);
+
+    margin-top: -$spacing-sm;
+    padding: $spacing-sm $spacing-md;
+    background: linear-gradient($tint, $tint), $color-surface-card;
+    border-radius: $radius-md;
+    color: $color-text-primary;
+    font-size: $font-size-xs;
+    line-height: $line-height-md;
+  }
+
+  &__verify-action {
+    align-self: flex-start;
+    min-height: $touch-target-min;
+    padding: 0;
+    background: none;
+    border: 0;
+    color: $color-action-primary;
+    font-family: inherit;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__verify-done {
+    font-weight: $font-weight-medium;
+  }
+
+  // El código va en la misma tarjeta del aviso: campo y botón en una fila.
+  &__verify-row {
+    @include row($spacing-sm);
+
+    align-items: stretch;
+  }
+
+  &__verify-field {
+    flex: 1;
+  }
+
+  &__verify-submit {
+    --border-radius: #{$radius-md};
+
+    flex: none;
+    min-height: $touch-target-min;
+    margin: 0;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__verify-error {
+    color: $color-danger;
+    font-weight: $font-weight-medium;
+  }
+
+  &__submit {
+    @include cta;
+  }
+}
+
+.profile-phone {
+  @include stack($spacing-xs);
+
+  &__label {
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__row {
+    @include row($spacing-sm);
+
+    align-items: stretch;
+  }
+
+  // La lada ocupa lo justo para su bandera y su prefijo; el número se queda
+  // con el resto, que es donde hace falta el ancho.
+  &__code {
+    flex: none;
+    width: 108px;
+  }
+
+  &__number {
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__select {
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    min-height: $touch-target-min;
+    color: $color-text-primary;
+    font-size: $font-size-sm;
+  }
+}

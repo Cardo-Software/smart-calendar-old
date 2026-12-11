@@ -1,0 +1,4 @@
+// Sólo alertas: Ionic las pinta en su propia capa, encima de la pantalla.
+:host {
+  display: contents;
+}

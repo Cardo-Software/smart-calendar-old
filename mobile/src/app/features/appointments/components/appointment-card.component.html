@@ -1,0 +1,41 @@
+<button
+  class="appointment-card"
+  [class.appointment-card--cancelled]="appointment().status === 'CANCELLED'"
+  type="button"
+  (click)="opened.emit(appointment())"
+>
+  <!-- La fecha entera ya va escrita debajo: esto es sólo para el ojo. -->
+  <span class="appointment-card__date" aria-hidden="true">
+    <span class="appointment-card__month">{{ month() }}</span>
+    <span class="appointment-card__day">{{ dayOfMonth() }}</span>
+  </span>
+
+  <span class="appointment-card__body">
+    <span class="appointment-card__title">
+      {{ appointment().service.name }} · {{ appointment().resource.name }}
+    </span>
+    <span class="appointment-card__when">
+      {{ readableDate() }} · {{ appointment().startTime }} –
+      {{ appointment().endTime }}
+    </span>
+
+    <!-- El precio con el que se reservó, no el que tenga hoy el servicio. -->
+    @if (appointment().service.price !== null) {
+      <span class="appointment-card__price">
+        {{ formatPrice(appointment().service.price!) }}
+      </span>
+    }
+
+    @if (canReview()) {
+      <span class="appointment-card__review">
+        <ion-icon name="star-outline" aria-hidden="true" />
+        Deja tu reseña
+      </span>
+    }
+  </span>
+
+  <app-status-tag
+    class="appointment-card__status"
+    [status]="appointment().status"
+  />
+</button>

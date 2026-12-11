@@ -1,0 +1,86 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Una fila de los Ajustes del iPhone: la etiqueta a la izquierda y el stepper a
+// la derecha, en la misma caja blanca que el resto de campos del formulario.
+.capacity-stepper {
+  @include field;
+  @include row($spacing-sm);
+
+  justify-content: space-between;
+  min-height: $touch-target-min + $spacing-md;
+
+  &__label {
+    @include stack(0);
+
+    min-width: 0;
+  }
+
+  &__title {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__hint {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  // El stepper de iOS: una píldora gris con el número en medio.
+  &__control {
+    @include row(0);
+    @include well;
+
+    flex: none;
+    border-radius: $radius-md;
+  }
+
+  &__button {
+    @include tappable;
+
+    display: grid;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    place-items: center;
+    padding: 0;
+    color: $color-action-primary;
+    background: none;
+    border: none;
+    border-radius: $radius-md;
+    font-size: $font-size-lg;
+    cursor: pointer;
+
+    &:disabled {
+      color: $color-text-muted;
+      cursor: default;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__value {
+    width: 3.25ch;
+    padding: 0;
+    color: $color-text-primary;
+    background: none;
+    border: none;
+    caret-color: $color-action-primary;
+    font: inherit;
+    font-size: $font-size-lg;
+    font-variant-numeric: tabular-nums;
+    font-weight: $font-weight-semibold;
+    text-align: center;
+
+    &::placeholder {
+      color: $color-text-muted;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+
+      border-radius: $radius-sm;
+    }
+  }
+}

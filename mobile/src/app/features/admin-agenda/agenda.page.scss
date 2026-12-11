@@ -1,0 +1,191 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.agenda-page {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__today {
+    align-self: center;
+    padding: $spacing-xs $spacing-md;
+    border: none;
+    border-radius: $radius-full;
+    color: $color-action-primary;
+    font-size: $font-size-xs;
+    cursor: pointer;
+
+    @include raised;
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__empty-action {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+    margin-top: $spacing-sm;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+.agenda-day {
+  @include row($spacing-sm);
+
+  &__step {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: $touch-target-min;
+    height: $touch-target-min;
+    border: none;
+    border-radius: 50%;
+    color: $color-text-secondary;
+    font-size: $font-size-lg;
+    cursor: pointer;
+
+    @include raised;
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__label {
+    @include row($spacing-sm);
+
+    // Sin esto, un día largo —"miércoles, 30 de septiembre"— empuja el botón
+    // del día siguiente fuera de la pantalla en un teléfono estrecho.
+    flex: 1;
+    justify-content: center;
+    min-width: 0;
+    min-height: $touch-target-min;
+    padding: $spacing-sm;
+    border: none;
+    cursor: pointer;
+
+    @include card;
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__date {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+
+    // El formato largo del español empieza en minúscula ("martes, 15 de
+    // septiembre"); como titular del día, se escribe con mayúscula inicial.
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  &__badge {
+    flex: none;
+    padding: $spacing-2xs $spacing-sm;
+    background: $color-action-primary-tint;
+    border-radius: $radius-full;
+    color: $color-action-primary;
+    font-size: $font-size-xs;
+  }
+}
+
+// Los tres números van juntos en una sola tarjeta, separados por una línea
+// de un pelo: son la misma lectura del día partida en tres, no tres cosas.
+.agenda-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: $spacing-sm 0;
+
+  @include card;
+
+  &__item {
+    @include stack($spacing-2xs);
+
+    align-items: center;
+    padding: $spacing-xs $spacing-sm;
+    color: $color-text-primary;
+
+    & + & {
+      border-left: 1px solid $color-separator;
+    }
+
+    &--confirmed {
+      color: $color-success;
+    }
+
+    &--pending {
+      color: $color-warning;
+    }
+  }
+
+  &__count {
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    line-height: $line-height-sm;
+  }
+
+  &__label {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}
+
+.agenda-filter {
+  @include segment;
+
+  &__option {
+    @include segment-option;
+  }
+}
+
+.agenda-list {
+  @include grouped-list;
+
+  // Las filas entran una tras otra; al refrescar sólo entra la que es nueva.
+  &__item {
+    @include grouped-item;
+    @include enter-staggered;
+
+    &--leaving {
+      @include leave;
+    }
+  }
+}
+
+// Las tres hojas que salen de la agenda —calendario, detalle y cita nueva—
+// comparten fondo; cada una trae su propio contenido.
+.agenda-sheet {
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__close {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+  }
+}

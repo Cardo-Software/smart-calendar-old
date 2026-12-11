@@ -1,0 +1,105 @@
+// Material compartido por las dos caras de la pantalla de inicio: la del
+// cliente con sesión y la bienvenida del visitante. Son la misma pantalla
+// —el título grande, la foto del local y el botón de agendar—, y lo único que
+// cambia es a quién le habla, así que el bloque se escribe una vez aquí y cada
+// página lo trae con @use en lugar de repetirlo.
+
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.home-page {
+  &__content {
+    --background: #{$color-surface};
+    // La portada del cliente es una pestaña: deja sitio a la barra que flota.
+    --padding-bottom: var(--tab-bar-clearance, 0px);
+
+    @include page-column;
+  }
+}
+
+/*
+ * La cabecera: el título grande de iOS con el nombre del negocio. La pantalla
+ * no lleva `ion-header` —es la portada, no hay a dónde volver—, así que el
+ * bloque aparta la barra de estado por su cuenta.
+ */
+.home-hero {
+  @include stack($spacing-xs);
+
+  padding: calc(#{$spacing-lg} + var(--ion-safe-area-top, 0px)) $spacing-md
+    $spacing-md;
+
+  &__greeting {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__headline {
+    @include large-title;
+  }
+}
+
+/*
+ * El cuerpo de la portada: la foto, lo que el negocio cuenta de sí mismo y el
+ * botón de agendar, que es lo único de color en la pantalla.
+ */
+.home-sheet {
+  @include stack($spacing-md);
+
+  padding: 0 $spacing-md calc(#{$spacing-xl} + #{$spacing-lg});
+
+  &__photo {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: $spacing-sm;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    border-radius: $radius-lg;
+    object-fit: cover;
+
+    &--empty {
+      background: $color-surface-tint;
+      color: $color-action-primary;
+      font-size: $font-size-xl;
+    }
+  }
+
+  &__placeholder {
+    font-size: $font-size-sm;
+  }
+
+  &__description {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-md;
+    line-height: $line-height-md;
+  }
+
+  &__cta {
+    @include cta;
+  }
+
+  &__reviews {
+    @include row($spacing-sm);
+
+    justify-content: center;
+    min-height: $touch-target-min;
+    padding: 0 $spacing-md;
+    background: none;
+    border: none;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}

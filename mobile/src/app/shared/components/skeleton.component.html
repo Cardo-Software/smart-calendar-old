@@ -1,0 +1,5 @@
+<div class="skeleton" [class]="'skeleton--' + variant()" aria-hidden="true">
+  @for (item of items(); track item) {
+    <span class="skeleton__piece" [class]="'skeleton__piece--' + variant()"></span>
+  }
+</div>

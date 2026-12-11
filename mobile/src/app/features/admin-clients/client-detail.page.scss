@@ -1,0 +1,139 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.client-detail {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__error {
+    @include danger-notice;
+
+    text-align: center;
+  }
+}
+
+.client-card {
+  @include stack($spacing-sm);
+  @include card;
+
+  align-items: center;
+  padding: $spacing-lg;
+
+  &__avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    background: $color-action-primary;
+    border-radius: 50%;
+    color: $color-text-on-action;
+    font-size: $font-size-md;
+    font-weight: $font-weight-bold;
+  }
+
+  &__name {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    letter-spacing: $letter-spacing-title;
+    text-align: center;
+  }
+
+  &__links {
+    @include stack($spacing-xs);
+
+    align-items: center;
+  }
+
+  &__link {
+    @include row($spacing-xs);
+
+    min-height: $touch-target-min;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    text-decoration: none;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__note {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}
+
+.client-history {
+  @include stack($spacing-sm);
+
+  &__title {
+    @include section-label;
+  }
+
+  &__list {
+    @include grouped-list;
+  }
+
+  &__item,
+  &__empty {
+    @include grouped-item;
+  }
+
+  &__empty {
+    padding: $spacing-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    text-align: center;
+  }
+}
+
+.history-row {
+  @include row($spacing-md);
+  @include grouped-row;
+  @include tappable;
+
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+
+  &__info {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__when {
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-variant-numeric: tabular-nums;
+
+    // El día largo del español empieza en minúscula; aquí abre línea.
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+
+  &__what {
+    @include truncate;
+
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__status {
+    flex: none;
+    align-self: flex-start;
+  }
+}

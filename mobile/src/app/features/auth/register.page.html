@@ -1,0 +1,152 @@
+<ion-content class="auth-page__content">
+  <div class="auth-page">
+    <header class="auth-brand">
+      <span class="auth-brand__mark">
+        <ion-icon name="calendar-outline" aria-hidden="true" />
+      </span>
+      <span class="auth-brand__name">Smart Calendar</span>
+    </header>
+
+    @if (codeSentTo(); as email) {
+      <section class="auth-card">
+        <app-otp-step
+          [email]="email"
+          [slug]="slug()"
+          (verified)="onVerified()"
+        />
+        <p class="auth-card__alternative">
+          <button
+            class="auth-card__link auth-card__link--button"
+            type="button"
+            (click)="backToForm()"
+          >
+            Corregir mis datos
+          </button>
+        </p>
+      </section>
+    } @else {
+    <section class="auth-card">
+      <h1 class="auth-card__title">Crear cuenta</h1>
+      <p class="auth-card__subtitle">
+        Regístrate para empezar a agendar. Te mandamos un código a tu correo
+        para entrar.
+      </p>
+
+      <form class="auth-form" [formGroup]="form" (ngSubmit)="submit()">
+        <div class="auth-form__field">
+          <ion-input
+            class="auth-form__input"
+            formControlName="name"
+            labelPlacement="stacked"
+            type="text"
+            inputmode="text"
+            autocomplete="name"
+            autocapitalize="words"
+            enterkeyhint="next"
+            (keydown.enter)="focusNext(phoneInput, $event)"
+          >
+            <span class="field-label" slot="label">Nombre</span>
+          </ion-input>
+        </div>
+
+        <div class="register-phone">
+          <span class="register-phone__label">Teléfono</span>
+          <div class="register-phone__row">
+            <div class="auth-form__field register-phone__code">
+              <ion-select
+                class="register-phone__select"
+                formControlName="dialCode"
+                aria-label="Lada"
+                interface="action-sheet"
+                [interfaceOptions]="{ header: 'Lada' }"
+              >
+                @for (code of dialCodes; track code.value) {
+                  <ion-select-option [value]="code.value">
+                    {{ code.label }}
+                  </ion-select-option>
+                }
+              </ion-select>
+            </div>
+
+            <div class="auth-form__field register-phone__number">
+              <ion-input
+                #phoneInput
+                class="auth-form__input"
+                formControlName="phone"
+                aria-label="Número de teléfono"
+                type="tel"
+                inputmode="tel"
+                autocomplete="tel-national"
+                placeholder="6692763493"
+                maxlength="10"
+                enterkeyhint="next"
+                (keydown.enter)="focusNext(emailInput, $event)"
+              />
+            </div>
+          </div>
+          @if (form.controls.phone.invalid && form.controls.phone.touched) {
+            <small class="auth-form__hint auth-form__hint--error">
+              Escribe los 10 dígitos, sin espacios.
+            </small>
+          } @else {
+            <small class="auth-form__hint">10 dígitos, sin espacios.</small>
+          }
+        </div>
+
+        <div class="auth-form__field">
+          <ion-input
+            #emailInput
+            class="auth-form__input"
+            formControlName="email"
+            labelPlacement="stacked"
+            type="email"
+            inputmode="email"
+            autocomplete="email"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="tucorreo@ejemplo.com"
+            enterkeyhint="send"
+          >
+            <span class="field-label" slot="label">Correo</span>
+          </ion-input>
+        </div>
+
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <small class="auth-form__hint auth-form__hint--error">
+            Escribe un correo válido.
+          </small>
+        } @else {
+          <small class="auth-form__hint">
+            Con él entras, y te avisamos si confirman, reagendan o cancelan tu
+            cita.
+          </small>
+        }
+
+        @if (errorMessage(); as message) {
+          <ion-note class="auth-form__error" role="alert" color="danger">
+            {{ message }}
+          </ion-note>
+        }
+
+        <ion-button
+          class="auth-form__submit"
+          type="submit"
+          expand="block"
+          [disabled]="isSubmitting()"
+        >
+          @if (isSubmitting()) {
+            <ion-spinner name="crescent" />
+          } @else {
+            Registrarme
+          }
+        </ion-button>
+      </form>
+
+      <p class="auth-card__alternative">
+        ¿Ya tienes cuenta?
+        <a class="auth-card__link" [routerLink]="loginUrl">Inicia sesión</a>
+      </p>
+    </section>
+    }
+  </div>
+</ion-content>

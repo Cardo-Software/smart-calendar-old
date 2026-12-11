@@ -1,0 +1,194 @@
+<section class="flex h-[min(36rem,75vh)] flex-col" aria-label="Asistente de reservas">
+  @if (!signedIn()) {
+    <!-- Sin cuenta: el tope es por cliente, así que hace falta entrar. -->
+    <div class="flex flex-1 flex-col items-center justify-center gap-4 px-2 py-6 text-center">
+      <span
+        class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--p-primary-50)] text-[var(--p-primary-700)]"
+        aria-hidden="true"
+      >
+        <i class="pi pi-sparkles"></i>
+      </span>
+      <div class="flex flex-col gap-1">
+        <p class="text-ink-500 m-0 text-base font-bold">Pregunta o reserva escribiendo</p>
+        <p class="text-ink-300 m-0 text-sm">
+          El asistente conoce el horario, los servicios y la disponibilidad de
+          {{ businessName() }}. Inicia sesión para usarlo: cada cuenta tiene unas cuantas preguntas
+          al mes.
+        </p>
+      </div>
+      <div class="flex w-full max-w-xs flex-col gap-2">
+        <p-button
+          label="Iniciar sesión"
+          [routerLink]="['/n', slug(), 'login']"
+          styleClass="w-full"
+        />
+        <p-button
+          label="Crear cuenta"
+          [text]="true"
+          [routerLink]="['/n', slug(), 'registro']"
+          styleClass="w-full"
+        />
+      </div>
+    </div>
+  } @else {
+    <!-- Conversación -->
+    <div
+      #scroller
+      class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-2"
+      aria-live="polite"
+    >
+      <div
+        class="bg-canvas text-ink-500 max-w-[92%] self-start rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm"
+      >
+        ¡Hola! Pregúntame lo que quieras de <strong>{{ businessName() }}</strong> o dime cuándo
+        quieres venir y te dejo la reserva lista para confirmar.
+      </div>
+
+      @if (loading()) {
+        <p class="text-ink-300 m-0 flex items-center gap-2 text-sm" role="status">
+          <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i> Cargando…
+        </p>
+      } @else if (loadErrorText(); as message) {
+        <div class="flex flex-col items-start gap-2">
+          <p-message severity="error" [text]="message" styleClass="w-full" />
+          <p-button
+            label="Reintentar"
+            icon="pi pi-refresh"
+            [text]="true"
+            size="small"
+            (onClick)="load()"
+          />
+        </div>
+      } @else if (exchanges().length === 0 && !busy() && !spent()) {
+        <div class="flex flex-col gap-2">
+          <p class="text-ink-300 m-0 text-xs font-semibold">Por ejemplo</p>
+          @for (example of examples; track example) {
+            <button
+              type="button"
+              class="sc-choice text-ink-400 justify-start px-3 py-2 text-left text-xs leading-snug"
+              (click)="useExample(example)"
+            >
+              {{ example }}
+            </button>
+          }
+        </div>
+      }
+
+      @for (exchange of exchanges(); track exchange.id) {
+        <div
+          class="sc-enter text-ink-500 max-w-[92%] self-end rounded-2xl rounded-tr-sm bg-[var(--p-primary-50)] px-3.5 py-2.5 text-sm whitespace-pre-line"
+        >
+          {{ exchange.question }}
+        </div>
+        <div class="sc-enter flex max-w-[92%] flex-col gap-2 self-start">
+          <div
+            class="bg-canvas text-ink-500 rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm whitespace-pre-line"
+          >
+            {{ exchange.reply }}
+          </div>
+
+          @if (exchange.proposal; as proposal) {
+            <div class="border-line flex flex-col gap-2.5 rounded-2xl border bg-white p-3">
+              <div class="flex items-start gap-2.5">
+                <i class="pi pi-calendar text-ink-300 mt-0.5 text-sm" aria-hidden="true"></i>
+                <div class="min-w-0">
+                  <p class="text-ink-500 m-0 text-sm font-semibold">{{ when(proposal) }}</p>
+                  <p class="text-ink-300 m-0 text-xs">{{ details(proposal) }}</p>
+                  @if (proposal.notes) {
+                    <p class="text-ink-300 m-0 mt-1 text-xs">Nota: {{ proposal.notes }}</p>
+                  }
+                </div>
+              </div>
+
+              @if (confirmed()[exchange.id]) {
+                <p class="m-0 flex items-start gap-2 text-xs font-medium text-emerald-700">
+                  <i class="pi pi-check-circle mt-0.5" aria-hidden="true"></i>
+                  Reserva creada. El negocio la confirmará y te avisaremos por correo.
+                </p>
+              } @else {
+                @if (confirmErrorFor(exchange.id); as message) {
+                  <p-message severity="error" [text]="message" size="small" styleClass="w-full" />
+                }
+                <p-button
+                  label="Confirmar reserva"
+                  icon="pi pi-check"
+                  size="small"
+                  styleClass="w-full"
+                  [loading]="confirming() === exchange.id"
+                  [disabled]="confirming() !== null"
+                  (onClick)="confirm(exchange)"
+                />
+                <p class="text-ink-300 m-0 text-[0.7rem]">
+                  Confirmarla no gasta preguntas. Si no te sirve, no hagas nada.
+                </p>
+              }
+            </div>
+          }
+        </div>
+      }
+
+      @if (pending(); as question) {
+        <div
+          class="text-ink-500 max-w-[92%] self-end rounded-2xl rounded-tr-sm bg-[var(--p-primary-50)] px-3.5 py-2.5 text-sm whitespace-pre-line"
+        >
+          {{ question }}
+        </div>
+        <div
+          class="bg-canvas text-ink-300 flex items-center gap-2 self-start rounded-2xl rounded-tl-sm px-3.5 py-2.5 text-sm"
+          role="status"
+        >
+          <i class="pi pi-spin pi-spinner text-xs" aria-hidden="true"></i>
+          Revisando la agenda…
+        </div>
+      }
+
+      @if (errorText(); as message) {
+        <p-message severity="error" [text]="message" styleClass="w-full" />
+      }
+    </div>
+
+    <!-- Escribir -->
+    <form class="border-line flex flex-col gap-2 border-t pt-3" (ngSubmit)="send()">
+      @if (!available()) {
+        <p class="text-ink-400 m-0 text-xs">
+          El asistente no está disponible por ahora. Puedes reservar con el formulario de la página.
+        </p>
+      } @else if (spent()) {
+        <p class="text-ink-400 m-0 text-xs">
+          Ya usaste tus {{ limit() }} preguntas de este mes. Puedes reservar con el formulario de la
+          página o llamar al negocio.
+        </p>
+      }
+      <div class="flex items-end gap-2">
+        <label for="booking-assistant-text" class="sr-only">Escribe tu pregunta</label>
+        <textarea
+          #box
+          pTextarea
+          id="booking-assistant-text"
+          name="text"
+          rows="2"
+          class="min-h-[3.5rem] w-full resize-none text-sm"
+          placeholder="Ej.: mesa para 4 el viernes a las 8 p. m."
+          [maxlength]="maxText"
+          [disabled]="!loaded() || spent() || !available()"
+          [ngModel]="text()"
+          (ngModelChange)="text.set($event)"
+          (keydown)="onKeydown($event)"
+        ></textarea>
+        <p-button
+          type="submit"
+          icon="pi pi-send"
+          [rounded]="true"
+          ariaLabel="Enviar"
+          [disabled]="!canSend()"
+        />
+      </div>
+      @if (loaded()) {
+        <p class="text-ink-300 m-0 text-[0.7rem]">
+          Te {{ remaining() === 1 ? 'queda' : 'quedan' }} {{ remaining() }} de {{ limit() }}
+          preguntas este mes · Escribe todo en un mensaje: día, hora y personas.
+        </p>
+      }
+    </form>
+  }
+</section>

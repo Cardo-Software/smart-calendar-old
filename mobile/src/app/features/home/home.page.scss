@@ -1,0 +1,43 @@
+// El bloque .home-* completo vive en _home.scss, compartido con la bienvenida.
+@use './home';
+
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+/*
+ * Los tres accesos rápidos, bajo el título: tres tarjetas blancas con el
+ * icono en el color del giro. Sólo los lleva esta cara de la pantalla: los
+ * tres van a rutas con sesión, así que al visitante no le llevarían a
+ * ninguna parte.
+ */
+.home-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: $spacing-sm;
+  margin-top: $spacing-sm;
+
+  &__item {
+    @include stack($spacing-xs);
+    @include card;
+    @include tappable;
+
+    align-items: center;
+    justify-content: center;
+    min-height: 76px;
+    padding: $spacing-sm;
+    border: none;
+    color: $color-text-primary;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__icon {
+    color: $color-action-primary;
+    font-size: $font-size-xl;
+  }
+}

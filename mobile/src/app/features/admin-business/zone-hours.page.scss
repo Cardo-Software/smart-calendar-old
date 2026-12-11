@@ -1,0 +1,97 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// Una zona: su nombre arriba, el interruptor de horario propio y, si está
+// encendido, el mismo formulario que el horario del restaurante.
+.zone-hours {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__section {
+    @include stack($spacing-xs);
+  }
+
+  &__label {
+    @include section-label;
+  }
+
+  &__hint {
+    margin: 0;
+    padding: 0 $spacing-xs;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__list {
+    @include grouped-list;
+  }
+
+  &__item {
+    @include grouped-item;
+  }
+
+  &__select,
+  &__toggle {
+    width: 100%;
+    min-height: $touch-target-min;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__select {
+    --placeholder-color: #{$color-text-secondary};
+  }
+
+  &__toggle {
+    padding: $spacing-sm 0;
+  }
+
+  &__summary {
+    @include row($spacing-sm);
+
+    margin: 0;
+    padding: 0 $spacing-xs;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__summary-icon {
+    flex: none;
+    color: $color-action-primary;
+    font-size: $font-size-md;
+  }
+
+  &__error {
+    @include danger-notice;
+
+    text-align: center;
+  }
+
+  &__submit {
+    @include cta;
+  }
+}

@@ -1,0 +1,164 @@
+// El color de cada giro. La app es la misma para una barbería y para un
+// restaurante, pero no debería verse igual: cada negocio pinta con el suyo lo
+// que se toca —el botón principal, la pestaña elegida, los enlaces, el mes de
+// una cita—. Sólo eso: el fondo, las tarjetas y las líneas son neutros, los de
+// iOS, y viven en _schemes.scss. Con el color reservado para lo que se toca,
+// se sabe de un vistazo dónde poner el dedo.
+//
+// Cada giro da un solo color —el 500, el de un botón— y de él salen el resto
+// de tonos: hacia el blanco para los claros. Todos dejan el texto blanco de un
+// botón por encima de 4.5:1.
+//
+// Se emiten como CSS variables (`--brand-*`) porque el giro se sabe en tiempo
+// de ejecución: la app pone `data-vertical` en <html> y el bloque de ese giro
+// sustituye al azul por defecto. Los tokens de _tokens.scss leen de aquí.
+//
+// En el modo oscuro el color se aclara lo justo para leerse sobre la tarjeta
+// oscura.
+
+@use 'sass:color';
+@use 'sass:map';
+@use 'sass:math';
+@use 'schemes';
+
+/// El azul de marca: la portada, el alta y cualquier giro sin color propio.
+$brand-default: #1d4ed8;
+
+$vertical-brands: (
+  // Carbón: sobrio, el de una barbería clásica.
+  'BARBERSHOP': #334155,
+  // Rosa frambuesa: estética, uñas, color.
+  'SALON': #be185d,
+  // Verde azulado: calma, agua, cabina.
+  'SPA': #0f766e,
+  // Azul cielo: limpio, clínico, distinto del azul de marca.
+  'CLINIC': #0369a1,
+  // Terracota: cocina, horno, mesa.
+  'RESTAURANT': #c2410c,
+  // Otro negocio: el azul de marca.
+  'OTHER': $brand-default,
+);
+
+/// El mismo color con canales enteros: la mezcla deja decimales, y un
+/// `rgb(12.75, 100.3, 93.5)` es válido pero ilegible al depurar.
+@function -solid($color) {
+  @return rgb(
+    math.round(color.channel($color, 'red', $space: rgb)),
+    math.round(color.channel($color, 'green', $space: rgb)),
+    math.round(color.channel($color, 'blue', $space: rgb))
+  );
+}
+
+@function -channels($color, $separator: ' ') {
+  $r: math.round(color.channel($color, 'red', $space: rgb));
+  $g: math.round(color.channel($color, 'green', $space: rgb));
+  $b: math.round(color.channel($color, 'blue', $space: rgb));
+
+  @return '#{$r}#{$separator}#{$g}#{$separator}#{$b}';
+}
+
+/// Luminancia relativa, la de la fórmula de contraste de las WCAG.
+@function -luminance($color) {
+  $weights: (
+    'red': 0.2126,
+    'green': 0.7152,
+    'blue': 0.0722,
+  );
+  $sum: 0;
+
+  @each $channel, $weight in $weights {
+    $value: math.div(color.channel($color, $channel, $space: rgb), 255);
+
+    @if $value <= 0.04045 {
+      $value: math.div($value, 12.92);
+    } @else {
+      $value: math.pow(math.div($value + 0.055, 1.055), 2.4);
+    }
+
+    $sum: $sum + $weight * $value;
+  }
+
+  @return $sum;
+}
+
+@function -contrast($a, $b) {
+  $la: -luminance($a);
+  $lb: -luminance($b);
+
+  @return math.div(math.max($la, $lb) + 0.05, math.min($la, $lb) + 0.05);
+}
+
+/// El color del giro, aclarado hasta leerse como texto sobre `$background`
+/// con el 4.5:1 de la guía. Un 500 pensado para el fondo claro se hunde en
+/// el oscuro: el azul de marca se queda en 2.5:1 sobre una tarjeta oscura.
+@function -legible($base, $background) {
+  $color: $base;
+  $white: 0%;
+
+  @while -contrast($color, $background) < 4.5 and $white < 100% {
+    $white: $white + 5%;
+    $color: color.mix(#ffffff, $base, $white);
+  }
+
+  @return -solid($color);
+}
+
+@mixin brand-palette($base) {
+  $shade: -solid(color.mix(#000000, $base, 12%));
+  $tint: -solid(color.mix(#ffffff, $base, 10%));
+
+  // El fondo pálido de una etiqueta de precio, de un icono en su cuadrito o
+  // de un avatar sin foto: el giro casi blanco.
+  --brand-50: #{-solid(color.mix(#ffffff, $base, 92%))};
+  --brand-500: #{$base};
+  --brand-rgb: #{-channels($base)};
+  --brand-surface-tint: #{-solid(color.mix(#ffffff, $base, 88%))};
+
+  // Ionic pinta sus piezas con estas: el primario sigue al giro.
+  --ion-color-primary: #{$base};
+  --ion-color-primary-rgb: #{-channels($base, ', ')};
+  --ion-color-primary-shade: #{$shade};
+  --ion-color-primary-tint: #{$tint};
+}
+
+/// La versión oscura del giro: el mismo color, aclarado para leerse sobre la
+/// tarjeta oscura. El texto blanco de un botón pleno baja a unos 3.5:1, lo
+/// mismo que en el modo oscuro de iOS.
+@mixin brand-palette-dark($base) {
+  $card: schemes.$dark-card;
+  $accent: -legible($base, $card);
+
+  --brand-50: #{-solid(color.mix($accent, $card, 16%))};
+  --brand-500: #{$accent};
+  --brand-rgb: #{-channels($accent)};
+  --brand-surface-tint: #{-solid(color.mix($accent, $card, 22%))};
+
+  --ion-color-primary: #{$accent};
+  --ion-color-primary-rgb: #{-channels($accent, ', ')};
+  --ion-color-primary-shade: #{-solid(color.mix(#000000, $accent, 12%))};
+  --ion-color-primary-tint: #{-solid(color.mix(#ffffff, $accent, 10%))};
+}
+
+/// El azul por defecto en :root y, encima, un bloque por giro; luego lo mismo
+/// en oscuro. Un giro en oscuro gana a los dos por especificidad.
+@mixin vertical-themes {
+  :root {
+    @include brand-palette($brand-default);
+  }
+
+  @each $type, $base in $vertical-brands {
+    :root[data-vertical='#{$type}'] {
+      @include brand-palette($base);
+    }
+  }
+
+  #{schemes.$dark} {
+    @include brand-palette-dark($brand-default);
+  }
+
+  @each $type, $base in $vertical-brands {
+    #{schemes.$dark}[data-vertical='#{$type}'] {
+      @include brand-palette-dark($base);
+    }
+  }
+}

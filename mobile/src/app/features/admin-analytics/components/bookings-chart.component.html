@@ -1,0 +1,41 @@
+<div class="bookings-chart">
+  <ul class="bookings-chart__legend">
+    @for (layer of layers; track layer.key) {
+      <li class="bookings-chart__legend-item">
+        <span
+          class="bookings-chart__swatch bookings-chart__swatch--{{
+            layer.modifier
+          }}"
+          aria-hidden="true"
+        ></span>
+        {{ layer.label }}
+      </li>
+    }
+  </ul>
+
+  <ol class="bookings-chart__bars" aria-label="Reservas en el tiempo">
+    @for (bar of bars(); track bar.start) {
+      <li class="bookings-chart__bar" [attr.aria-label]="bar.summary">
+        <span class="bookings-chart__stack" [style.height.%]="bar.height">
+          @for (segment of bar.segments; track segment.key) {
+            <span
+              class="bookings-chart__segment bookings-chart__segment--{{
+                segment.modifier
+              }}"
+              [style.height.%]="segment.percent"
+            ></span>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+
+  <div class="bookings-chart__axis" aria-hidden="true">
+    @for (bar of bars(); track bar.start) {
+      <span class="bookings-chart__tick">{{
+        bar.showLabel ? bar.label : ""
+      }}</span>
+    }
+  </div>
+  <p class="bookings-chart__scale">Máximo: {{ max() }} reservas</p>
+</div>

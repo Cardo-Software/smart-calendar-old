@@ -1,0 +1,395 @@
+/*
+ * Estilos globales. Sólo lo que es de toda la app: los CSS de Ionic, el tema
+ * de marca, la cabecera común y las pocas utilidades permitidas. Todo lo demás
+ * vive en el .scss de su componente.
+ *
+ * Los dos @use de arriba sólo traen variables y mixins: no emiten CSS, así que
+ * no se cuelan por delante de los @import de Ionic. Los del tema, en cambio,
+ * sí van como @import: los CSS de Ionic salen como @import de CSS nativo, que
+ * el navegador exige antes que cualquier regla, y @use se evalúa siempre
+ * primero; con @use el tema quedaría por delante y el navegador descartaría
+ * los @import de Ionic.
+ */
+
+@use 'theme/tokens' as *;
+@use 'theme/mixins' as *;
+
+/* CSS que Ionic necesita para funcionar */
+@import '@ionic/angular/css/core.css';
+
+/* Base de cualquier app de Ionic */
+@import '@ionic/angular/css/normalize.css';
+@import '@ionic/angular/css/structure.css';
+@import '@ionic/angular/css/typography.css';
+@import '@ionic/angular/css/display.css';
+
+/*
+ * Sin las utilidades de espaciado, alineación y flex de Ionic: la guía de
+ * estilo prohíbe construir componentes a base de clases sueltas, y el
+ * espaciado va con `gap` en el contenedor.
+ */
+
+/*
+ * La paleta oscura de Ionic, en su variante de clase: se enciende cuando
+ * ColorSchemeService pone `.ion-palette-dark` en <html>, no sola con el modo
+ * del teléfono, porque la persona puede elegir otro. Va antes del tema, que
+ * corrige encima lo que la app pinta a su manera.
+ */
+@import '@ionic/angular/css/palettes/dark.class.css';
+
+/* Tema de marca y utilidades propias */
+@import 'theme/variables';
+@import 'theme/utilities';
+
+/*
+ * Cabecera de página. Es la misma en todas las pantallas —el vidrio de iOS
+ * sobre el gris del fondo, con la línea de un pelo que iOS dibuja debajo— así
+ * que se declara una sola vez aquí en lugar de repetirla en cada .scss.
+ */
+.page-header {
+  &__toolbar {
+    --color: #{$color-text-primary};
+    --border-color: #{$color-separator};
+    --min-height: #{$height-header};
+    @include page-column($spacing-sm);
+
+    font-weight: $font-weight-semibold;
+
+    @include glass;
+  }
+
+  /*
+   * El título grande de iOS. Va en un segundo `ion-header collapse="condense"`
+   * al principio del contenido, y Ionic lo encoge en la barra de arriba al
+   * desplazar: en reposo la barra se queda transparente y el título se lee
+   * como parte de la pantalla. Su barra es la del fondo de la página, sin
+   * vidrio ni línea. El tamaño y el peso son los de Ionic en modo iOS; aquí
+   * sólo se aprieta el espaciado.
+   */
+  &__large {
+    --background: #{$color-surface};
+    --border-width: 0;
+  }
+
+  &__large-title {
+    letter-spacing: $letter-spacing-title;
+  }
+
+  /* Botón de volver o de acción dentro de la cabecera. */
+  &__action {
+    min-width: $touch-target-min;
+    min-height: $touch-target-min;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  /*
+   * La acción que guarda una hoja («Guardar», «Agregar»). Mientras espera, el
+   * indicador va encima de la palabra, que sigue ocupando su sitio invisible:
+   * el botón no cambia de ancho ni empuja el título.
+   */
+  &__save {
+    position: relative;
+  }
+
+  &__save-label--hidden {
+    visibility: hidden;
+  }
+
+  &__save-spinner {
+    position: absolute;
+    inset: 0;
+    width: $font-size-lg;
+    height: $font-size-lg;
+    margin: auto;
+  }
+}
+
+/*
+ * Contenido de una página con cabecera. Se mete por debajo del vidrio —de eso
+ * vive el material: lo que se desliza por detrás es lo que se ve borroso— y se
+ * aparta esa misma medida para empezar a leerse justo debajo de la barra.
+ *
+ * Ionic calcula este desplazamiento en JavaScript cuando el contenido lleva
+ * `fullscreen`, pero mide una sola vez y a veces lo hace con la página todavía
+ * oculta: ahí se queda en -1px para siempre y el vidrio no llega a tener nada
+ * detrás. Lo escribe en el atributo style del elemento, así que la única forma
+ * de corregirlo desde CSS es !important. Se fija sólo el desplazamiento de
+ * arriba: el de abajo se deja en manos de Ionic, que es quien sabe si hay
+ * barra de pestañas.
+ */
+.page-content {
+  --offset-top: calc(#{$height-header} + var(--ion-safe-area-top, 0px)) !important;
+  --padding-bottom: var(--tab-bar-clearance, 0px);
+
+  @include page-column;
+}
+
+/*
+ * Barra de pestañas. Es la misma en los dos cascarones —el del cliente y el
+ * del panel del negocio— y sólo cambia lo que cuelga dentro, así que se
+ * declara una vez aquí, como la cabecera, en lugar de repetirla en cada
+ * .scss.
+ *
+ * No se apoya en el borde de la pantalla: es una píldora de vidrio que flota
+ * sobre el contenido, despegada del suelo y de los dos lados.
+ */
+
+/*
+ * El cascarón de pestañas (`ion-tabs`). Ionic deja la barra en el flujo, debajo
+ * de la página, y recorta cada página a su caja (`.ion-page` lleva
+ * `overflow: hidden`): el contenido se cortaba en seco donde empezaba la
+ * franja de la barra y el vidrio sólo tenía detrás el fondo liso, como si la
+ * píldora estuviera metida en un recuadro. Ahora la barra va por encima de la
+ * página (ver `.tab-bar`), y la página reserva al final de su contenido lo que
+ * ocupa la barra, para que lo último se pueda subir por encima de ella.
+ *
+ * Es una variable y no un relleno: la heredan los `ion-content` de dentro
+ * (`.page-content` y la portada), y fuera del cascarón vale cero.
+ */
+.tab-shell {
+  --tab-bar-clearance: calc(
+    #{$height-tab-bar} + #{$spacing-sm} + #{$spacing-md} +
+      var(--ion-safe-area-bottom, 0px)
+  );
+}
+
+.tab-bar {
+  --border: none;
+  --color: #{$color-text-secondary};
+  --color-selected: #{$color-action-primary};
+
+  @include glass;
+
+  // Fuera del flujo y encima de la página: el contenido se desliza por debajo
+  // hasta el filo de la pantalla. `ion-tabs` ya va posicionado, así que la
+  // barra se coloca contra él.
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: $z-sticky;
+  height: $height-tab-bar;
+
+  /*
+   * Ionic mete el área segura del teléfono como relleno *dentro* de la barra.
+   * Aquí la píldora ya no llega al borde, así que ese hueco va por fuera:
+   * relleno a cero y el área segura al margen de abajo, que es donde de
+   * verdad separa del filo de la pantalla.
+   */
+  padding: 0;
+  margin: 0 auto calc(#{$spacing-sm} + var(--ion-safe-area-bottom, 0px));
+
+  // Deja aire a los lados y, en una pantalla ancha, acompaña a la columna en
+  // vez de estirarse de lado a lado.
+  width: calc(100% - #{$spacing-md * 2});
+  max-width: $width-page-max;
+  border-radius: $radius-full;
+  box-shadow: $shadow-float;
+
+  /*
+   * Ionic la aísla con `contain: strict`, que recorta lo que pinten los hijos
+   * fuera de la barra: con eso, la sombra de la pestaña elegida y la del
+   * botón central se cortan en seco contra el canto de la píldora. Se
+   * conservan las dos partes que importan —el aislado de maquetación y el de
+   * estilos— y se suelta sólo el recorte.
+   */
+  contain: layout style;
+
+  /*
+   * Cada pestaña es una píldora dentro de la píldora: en reposo no se ve,
+   * sólo el icono y su nombre debajo. El nombre se queda a la vista: con el
+   * icono solo, "personas" igual podían ser los barberos que los clientes.
+   * El tamaño y el peso del nombre son los de la barra de iOS, que Ionic ya
+   * trae.
+   *
+   * Transparente a propósito: el `--background` del vidrio lo pone la barra y
+   * las variables CSS se heredan, así que sin esto cada pestaña volvería a
+   * pintar ese blanco translúcido encima del de la barra y el vidrio se
+   * quedaría casi macizo.
+   *
+   * Sin ancho mínimo, para que un nombre largo —"Profesionales"— se corte con
+   * puntos suspensivos en vez de ensanchar su pestaña a costa de las demás.
+   */
+  &__button {
+    --background: transparent;
+
+    min-width: 0;
+    height: $height-tab-button;
+    border-radius: $radius-full;
+  }
+
+  /*
+   * El icono va dos veces: hueco en reposo y relleno en la pestaña elegida,
+   * que es como iOS dice dónde está uno sin depender sólo del color. El
+   * estado lo pone Ionic con `tab-selected` sobre el botón, igual que el
+   * fondo de abajo.
+   */
+  &__icon--selected {
+    display: none;
+  }
+
+  &__button.tab-selected &__icon--idle {
+    display: none;
+  }
+
+  &__button.tab-selected &__icon--selected {
+    display: block;
+  }
+
+  /*
+   * La elegida se marca con el relleno gris del sistema detrás, además del
+   * color y el icono relleno. El estado lo marca Ionic con la clase
+   * `tab-selected` sobre el propio elemento, y no hay variable CSS para el
+   * fondo de ese estado: por eso se pinta aquí.
+   */
+  &__button.tab-selected {
+    --background: #{$color-fill};
+  }
+
+  /*
+   * El botón de reservar no es una pestaña más: es la acción de la app, así
+   * que en vez de un icono suelto lleva el círculo en el color del giro. Sólo
+   * lo lleva la barra del cliente: en el panel no hay una acción que mande
+   * sobre las otras cuatro.
+   */
+  &__fab {
+    --background: #{$color-action-primary};
+    --background-focused: #{$color-action-primary};
+    --color: #{$color-text-on-action};
+    --color-selected: #{$color-text-on-action};
+    --padding-start: 0;
+    --padding-end: 0;
+
+    flex: none;
+    width: 52px;
+    max-width: 52px;
+    height: 52px;
+    margin: 0 $spacing-xs;
+    border-radius: 50%;
+  }
+}
+
+/*
+ * Una foto de barbero o de portafolio llega como data URL desde el teléfono
+ * del administrador: sin este tope, una imagen grande ensancha su pantalla.
+ */
+img {
+  max-width: 100%;
+}
+
+/*
+ * Un nombre de servicio o un correo largo no tiene por qué ensanchar la
+ * pantalla entera: se parte antes de desbordar.
+ */
+body {
+  overflow-wrap: break-word;
+
+  /*
+   * Y la altura del cascarón. Ionic pone el body en `position: fixed` con
+   * `height: 100%`, que en Safari del iPhone se mide contra la ventana
+   * pequeña —la de cuando se ve la barra del navegador—. Al desplazarse,
+   * esa barra se encoge, la ventana crece y el cascarón se queda corto:
+   * bajo la barra de pestañas asoma una franja del fondo de la página.
+   * `dvh` es la unidad que sigue ese cambio. El `100%` va delante como
+   * respaldo para el navegador que no entienda `dvh` y lo descarte.
+   */
+  height: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+
+/*
+ * Calendario de página. El de Ionic trae un ancho máximo pensado para
+ * escritorio y se queda estrecho en un teléfono, y aparece igual en reservar,
+ * en mis citas y en las dos pantallas de la agenda: se declara una vez aquí,
+ * como la cabecera, en lugar de repetirlo en cinco .scss.
+ */
+.page-calendar {
+  --background: #{$color-surface-card};
+
+  width: 100%;
+  max-width: 100%;
+  border-radius: $radius-lg;
+}
+
+/*
+ * La etiqueta de un campo de formulario —«Nombre», «Dirección»—. Va en el
+ * hueco `label` del control y no en su propiedad `label`: así el texto queda
+ * en el DOM de la página y se le puede dar aire por debajo. Por dentro, Ionic
+ * apila la etiqueta y el valor en una columna y deja 1px entre los dos, sin
+ * variable que lo cambie, y el par se lee apelmazado.
+ *
+ * Aparece en las diez pantallas con formulario, así que se declara aquí una
+ * vez, como la cabecera o el calendario.
+ */
+.field-label {
+  margin-bottom: $spacing-xs;
+
+  /*
+   * Dentro del campo, la etiqueta le cede 3px de ese aire a la línea del
+   * valor, que Ionic deja demasiado baja. Ionic centra la etiqueta apilada y la
+   * encoge al 75%: quitarle 3px de margen la arrastraría 1.5px hacia arriba, y
+   * con 2px de desplazamiento —1.5px a ese 75%— vuelve a su sitio. El campo
+   * devuelve los 3px por debajo con el mixin `labelled-field`.
+   */
+  &[slot='label'] {
+    display: inline-block;
+    margin-bottom: 1px;
+    transform: translateY(2px);
+  }
+
+  /*
+   * En un campo de varias líneas (`ion-textarea`) Ionic no pone la etiqueta en
+   * una caja flexible, así que el margen de arriba nunca llegaba a aplicarse:
+   * ahí la línea sube 3px desde cero, con margen negativo.
+   */
+  &--multiline[slot='label'] {
+    display: block;
+    margin-bottom: -3px;
+  }
+}
+
+/*
+ * Los fotogramas de los mixins `enter`, `leave` y `pop`. Van aquí y no en cada
+ * componente: Angular renombra los fotogramas que declara un componente, pero
+ * deja tal cual los que sólo nombra, así que todos comparten estos.
+ */
+@keyframes app-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes app-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes app-pulse {
+  to {
+    opacity: 0.6;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes app-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}

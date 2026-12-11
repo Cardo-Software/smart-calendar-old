@@ -1,0 +1,286 @@
+@if (store.loading()) {
+  <app-skeleton [count]="3" height="10rem" />
+} @else if (store.error()) {
+  <app-empty-state
+    icon="pi pi-search"
+    title="No encontramos ese negocio"
+    description="Revisa el enlace o pide al negocio su dirección correcta."
+  >
+    <p-button label="Volver" [outlined]="true" routerLink="/" />
+  </app-empty-state>
+} @else if (store.business(); as business) {
+  <div class="sc-enter flex flex-col gap-8">
+    <!-- Portada -->
+    <section class="sc-card overflow-hidden md:grid md:grid-cols-5">
+      <div class="bg-canvas relative min-h-52 md:col-span-2 md:min-h-full">
+        <!-- Sin foto, o si la suya no carga, una portada genérica en vez de un hueco. -->
+        <img
+          [src]="
+            business.photo && business.photo !== failedPhoto() ? business.photo : coverPlaceholder
+          "
+          alt=""
+          class="absolute inset-0 h-full w-full object-cover"
+          (error)="failedPhoto.set(business.photo)"
+        />
+      </div>
+      <div class="flex flex-col gap-4 p-6 md:col-span-3 md:p-8">
+        <span
+          class="border-line text-ink-400 inline-flex items-center gap-2 self-start rounded-full border px-3 py-1 text-xs font-semibold"
+        >
+          <i
+            [class]="(store.vertical()?.icon ?? '') + ' text-primary text-xs'"
+            aria-hidden="true"
+          ></i>
+          {{ store.vertical()?.name }}
+        </span>
+        <h1 class="text-ink-500 text-3xl font-extrabold tracking-tight text-balance sm:text-4xl">
+          {{ business.headline || business.name }}
+        </h1>
+        <p class="text-ink-300 text-base leading-relaxed">
+          {{
+            business.description || 'Reserva en línea en segundos: elige con quién, qué y cuándo.'
+          }}
+        </p>
+        <div class="text-ink-400 flex flex-wrap gap-x-5 gap-y-2 text-sm">
+          @if (business.address) {
+            <span class="flex items-center gap-1.5"
+              ><i class="pi pi-map-marker text-ink-300 text-xs" aria-hidden="true"></i
+              >{{ business.address }}</span
+            >
+          }
+          @if (business.phone) {
+            <a
+              [href]="'tel:' + business.phone"
+              class="text-ink-400 hover:text-primary flex items-center gap-1.5 no-underline"
+              ><i class="pi pi-phone text-ink-300 text-xs" aria-hidden="true"></i
+              >{{ business.phone }}</a
+            >
+          }
+        </div>
+        <div class="mt-1 flex flex-wrap gap-2">
+          <p-button
+            label="Reservar cita"
+            size="large"
+            icon="pi pi-calendar-plus"
+            (onClick)="scrollToBooking()"
+            [disabled]="business.resources.length === 0"
+          />
+          @if (business.assistantAvailable) {
+            <p-button
+              label="Pregúntale al asistente"
+              size="large"
+              icon="pi pi-sparkles"
+              [outlined]="true"
+              (onClick)="assistantOpen.set(true)"
+            />
+          }
+        </div>
+      </div>
+    </section>
+
+    <!-- Recursos. En un restaurante no: la mesa se elige dentro de la reserva
+         (en el plano o en la lista), así que sólo queda el flujo para reservar. -->
+    @if (store.vertical()?.resourceKind !== 'TABLE') {
+      <section class="flex flex-col gap-4">
+        <div>
+          <h2 class="text-ink-500 text-xl font-bold tracking-tight">
+            {{ store.vertical()?.resourceMany }}
+          </h2>
+          <p class="text-ink-300 text-sm">Toca uno para elegirlo, o usa el formulario de abajo.</p>
+        </div>
+        @if (business.resources.length === 0) {
+          <p class="sc-well text-ink-300 m-0 px-4 py-8 text-center text-sm">
+            Este negocio aún no tiene disponibilidad publicada.
+          </p>
+        } @else {
+          <div class="card-grid">
+            @for (resource of business.resources; track resource.id) {
+              <!-- La tarjeta entera elige el recurso: el ::after del botón del nombre la
+                 cubre. "Ver trabajos" queda por encima y fuera del botón, porque un
+                 enlace dentro de un botón no se alcanza con teclado ni lector. -->
+              <div
+                class="sc-card sc-card-hover relative flex flex-col overflow-hidden"
+                [class.ring-2]="selectedResourceId() === resource.id"
+                [class.ring-primary]="selectedResourceId() === resource.id"
+              >
+                @if (selectedResourceId() === resource.id) {
+                  <span
+                    class="bg-primary absolute top-2 right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full text-xs text-white shadow-[var(--shadow-lift)]"
+                    aria-hidden="true"
+                    ><i class="pi pi-check"></i
+                  ></span>
+                }
+                @if (store.vertical()?.showsResourcePhoto) {
+                  <!-- Proporción fija y foto absoluta: así todas las tarjetas miden lo
+                     mismo aunque cada foto tenga otras dimensiones. -->
+                  <div class="bg-canvas relative aspect-[4/5] w-full shrink-0 overflow-hidden">
+                    @if (resource.photo) {
+                      <img
+                        [src]="resource.photo"
+                        alt=""
+                        class="absolute inset-0 h-full w-full object-cover object-top"
+                      />
+                    } @else {
+                      <div class="absolute inset-0 flex items-center justify-center">
+                        <app-avatar [name]="resource.name" size="lg" />
+                      </div>
+                    }
+                  </div>
+                } @else {
+                  <div
+                    class="bg-canvas text-ink-200 flex aspect-[4/3] w-full shrink-0 items-center justify-center text-4xl"
+                  >
+                    <i class="pi pi-table" aria-hidden="true"></i>
+                  </div>
+                }
+                <div class="flex flex-col gap-1 p-3">
+                  <button
+                    type="button"
+                    class="text-ink-500 block w-full cursor-pointer truncate border-none bg-transparent p-0 text-left text-sm font-bold after:absolute after:inset-0"
+                    [attr.aria-pressed]="selectedResourceId() === resource.id"
+                    (click)="selectResource(resource.id)"
+                  >
+                    {{ resource.name }}
+                  </button>
+                  <p class="text-ink-300 truncate text-xs">
+                    {{ resource.zone || resource.description || kindLabels[resource.kind] }}
+                    @if (resource.capacity) {
+                      · {{ resource.capacity }} personas
+                    }
+                  </p>
+                  @if (nextSlots()[resource.id] === undefined) {
+                    <p class="text-ink-300 text-xs">Buscando horario…</p>
+                  } @else if (nextLabel(resource.id); as label) {
+                    <p class="text-primary-600 text-xs font-medium">
+                      <i class="pi pi-clock mr-1" aria-hidden="true"></i>Próximo: {{ label }}
+                    </p>
+                  } @else {
+                    <p class="text-ink-300 text-xs">Sin horario disponible</p>
+                  }
+                  @if (store.vertical()?.showsPortfolio) {
+                    <a
+                      [routerLink]="['/n', slug(), 'recursos', resource.id]"
+                      class="text-ink-300 hover:text-ink-500 relative z-10 mt-1 self-start text-xs no-underline hover:underline"
+                      >Ver trabajos</a
+                    >
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </section>
+    }
+
+    <!-- Reserva -->
+    <section id="booking-section" class="sc-card flex scroll-mt-24 flex-col gap-5 p-5 md:p-8">
+      @if (created(); as booking) {
+        <div class="sc-enter flex flex-col items-center gap-3 py-6 text-center" role="status">
+          <span
+            class="sc-pop flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-2xl text-emerald-600"
+            ><i class="pi pi-check" aria-hidden="true"></i
+          ></span>
+          <h2 class="text-ink-500 text-xl font-bold">¡Listo, tu reserva quedó registrada!</h2>
+          <p class="text-ink-300 text-sm">
+            {{ bookedAt(booking) }} con {{ booking.resource.name }}. El negocio la confirmará pronto
+            y te avisaremos por correo.
+          </p>
+          @if (booking.loyaltyReward) {
+            <p
+              class="bg-primary-50 text-primary-700 flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold"
+            >
+              <i class="pi pi-gift" aria-hidden="true"></i>
+              ¡Esta visita te sale gratis! Completaste tu tarjeta de sellos.
+            </p>
+          }
+          <div class="flex gap-2">
+            <p-button label="Mis reservas" (onClick)="goToBookings()" />
+            <p-button label="Hacer otra reserva" [text]="true" (onClick)="created.set(null)" />
+          </div>
+        </div>
+      } @else {
+        <div>
+          <h2 class="text-ink-500 text-xl font-bold tracking-tight">Reserva tu lugar</h2>
+          <p class="text-ink-300 text-sm">
+            {{
+              clientHere()
+                ? 'Elige tu horario y confirma.'
+                : 'Elige tu horario. Te pediremos crear una cuenta sólo para confirmar.'
+            }}
+          </p>
+        </div>
+        @if (store.vertical(); as vertical) {
+          <app-booking-form
+            [slug]="business.slug"
+            [timeZone]="business.timezone"
+            [resources]="business.resources"
+            [services]="business.services"
+            [vertical]="vertical"
+            [preset]="preset()"
+            [lockedResourceId]="lockedResourceId()"
+            [resourceChangeable]="true"
+            [stepped]="true"
+            [floorPlan]="business.hasFloorPlan"
+            [freeServiceIds]="freeServiceIds()"
+            [submitting]="submitting()"
+            [submitError]="submitError()"
+            (resourceChange)="selectedResourceId.set($event)"
+            (resourceUnlock)="unlockResource()"
+            [closable]="true"
+            (closed)="leaveBooking()"
+            (submitted)="submit($event)"
+          />
+        }
+      }
+    </section>
+  </div>
+
+  <p-dialog
+    [visible]="assistantOpen()"
+    (visibleChange)="assistantOpen.set($event)"
+    [modal]="true"
+    [draggable]="false"
+    [dismissableMask]="true"
+    header="Asistente de reservas"
+    [style]="{ width: '28rem' }"
+    [breakpoints]="{ '640px': '96vw' }"
+  >
+    @if (assistantOpen()) {
+      <app-booking-assistant
+        [slug]="business.slug"
+        [businessName]="business.name"
+        [signedIn]="clientHere()"
+        (booked)="bookedWithAssistant($event)"
+      />
+    }
+  </p-dialog>
+
+  <p-dialog
+    [visible]="authDialog()"
+    (visibleChange)="authDialog.set($event)"
+    [modal]="true"
+    [draggable]="false"
+    [dismissableMask]="true"
+    header="Crea tu cuenta para confirmar"
+    [style]="{ width: '24rem' }"
+    [breakpoints]="{ '640px': '94vw' }"
+  >
+    <div class="flex flex-col gap-4">
+      <p class="text-ink-500 text-sm">
+        Guardamos tu horario elegido. Inicia sesión o crea una cuenta gratis en este negocio para
+        confirmarlo.
+      </p>
+      <p-button
+        label="Crear cuenta"
+        [routerLink]="['/n', slug(), 'registro']"
+        styleClass="w-full"
+      />
+      <p-button
+        label="Ya tengo cuenta — iniciar sesión"
+        [text]="true"
+        [routerLink]="['/n', slug(), 'login']"
+        styleClass="w-full"
+      />
+    </div>
+  </p-dialog>
+}

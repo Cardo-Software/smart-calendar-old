@@ -1,0 +1,190 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        [attr.aria-label]="'Volver a ' + vertical().resourceMany.toLowerCase()"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ name() || vertical().resourceOne }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="resource-editor__content page-content">
+  <div class="resource-editor">
+    @if (isLoading()) {
+      <app-skeleton [count]="5" />
+    } @else {
+      <section class="resource-avatar">
+        @if (photo(); as source) {
+          <img class="resource-avatar__photo" [src]="source" alt="" />
+        } @else {
+          <span class="resource-avatar__photo resource-avatar__photo--empty">
+            {{ initials(name() || vertical().resourceOne) }}
+          </span>
+        }
+
+        <label class="resource-avatar__upload">
+          @if (isUploadingPhoto()) {
+            <ion-spinner name="crescent" />
+          } @else {
+            <ion-icon name="camera-outline" aria-hidden="true" />
+          }
+          <span class="resource-avatar__upload-text">Cambiar foto</span>
+          <input
+            class="u-visually-hidden"
+            type="file"
+            accept="image/*"
+            [disabled]="isUploadingPhoto()"
+            (change)="changePhoto($event)"
+          />
+        </label>
+      </section>
+
+      <form class="resource-form" [formGroup]="form" (ngSubmit)="saveProfile()">
+        <div class="resource-form__field">
+          <ion-input
+            class="resource-form__input"
+            formControlName="name"
+            labelPlacement="stacked"
+            type="text"
+            autocapitalize="words"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Nombre</span>
+          </ion-input>
+        </div>
+
+        <div class="resource-form__field">
+          <ion-input
+            class="resource-form__input"
+            formControlName="description"
+            labelPlacement="stacked"
+            type="text"
+            [placeholder]="vertical().resourceDescriptionExample"
+            enterkeyhint="done"
+          >
+            <span class="field-label" slot="label">
+              {{ vertical().resourceDescriptionLabel }}
+            </span>
+          </ion-input>
+        </div>
+
+        @if (hasCapacity()) {
+          <app-capacity-stepper
+            formControlName="capacity"
+            inputId="resource-editor-capacity"
+          />
+        }
+
+        <ion-button
+          class="resource-form__submit"
+          type="submit"
+          expand="block"
+          [disabled]="isSavingProfile()"
+        >
+          @if (isSavingProfile()) {
+            <ion-spinner name="crescent" />
+          } @else {
+            Guardar ficha
+          }
+        </ion-button>
+      </form>
+
+      <app-schedule-editor
+        [entries]="schedule()"
+        [isSaving]="isSavingSchedule()"
+        (save)="saveSchedule($event)"
+      />
+
+      <section class="offered">
+        <h2 class="offered__title">Qué ofrece</h2>
+        @if (isLoadingServices()) {
+          <app-skeleton [count]="2" variant="row" />
+        } @else if (catalogue().length === 0) {
+          <p class="offered__empty">
+            El catálogo está vacío. Crea servicios en Negocio y vuelve para
+            decir cuáles da.
+          </p>
+        } @else {
+          <ul class="offered__list">
+            @for (service of catalogue(); track service.id) {
+              <li>
+                <button
+                  class="offered__chip"
+                  type="button"
+                  [class.offered__chip--on]="isOffered(service.id)"
+                  [attr.aria-pressed]="isOffered(service.id)"
+                  [disabled]="!isOwner()"
+                  (click)="toggleOffered(service.id)"
+                >
+                  <span class="offered__name">{{ service.name }}</span>
+                  <span class="offered__meta">
+                    {{ service.durationMinutes }} min
+                    @if (service.price !== null) {
+                      · {{ formatPrice(service.price) }}
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+
+          @if (isOwner() && hasServiceChanges()) {
+            <ion-button
+              class="offered__save"
+              expand="block"
+              [disabled]="isSavingServices()"
+              (click)="saveServices()"
+            >
+              @if (isSavingServices()) {
+                <ion-spinner name="crescent" />
+              } @else {
+                Guardar servicios
+              }
+            </ion-button>
+          }
+        }
+      </section>
+
+      @if (vertical().showsPortfolio) {
+        <app-portfolio-editor
+          [items]="portfolio()"
+          [isLoading]="isLoadingPortfolio()"
+          [isSaving]="isSavingPortfolio()"
+          (save)="savePortfolio($event)"
+        />
+      }
+
+      @if (isOwner()) {
+        <ion-button
+          expand="block"
+          fill="clear"
+          color="danger"
+          [disabled]="isArchiving()"
+          (click)="archive()"
+        >
+          <ion-icon slot="start" name="trash-outline" aria-hidden="true" />
+          Retirar del equipo
+        </ion-button>
+      }
+    }
+
+    @if (errorMessage(); as message) {
+      <ion-note class="resource-editor__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+  </div>
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2200"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

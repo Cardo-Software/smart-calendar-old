@@ -1,0 +1,711 @@
+/* Estilos globales de Smart Calendar. */
+
+@import 'tailwindcss';
+@import 'primeicons/primeicons.css';
+
+/* Utilidades de Tailwind alineadas con los tokens semánticos de PrimeNG. */
+@plugin 'tailwindcss-primeui';
+
+/*
+ * Sistema visual: plano y neutro, el mismo lenguaje que la app del teléfono.
+ *
+ * Lienzo gris neutro, tarjetas blancas planas con borde de 1px (la sombra
+ * queda para lo que flota: diálogos, menús, el hover), listas agrupadas con
+ * líneas finas entre filas y el azul sólo como acento: la acción principal,
+ * lo elegido, los enlaces. Una sola familia, Plus Jakarta Sans; la jerarquía
+ * sale del peso y el tamaño. La tinta es la escala slate: texto casi negro y
+ * grises con contraste AA sobre blanco desde el 300.
+ */
+@theme {
+  --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #f4f5f7;
+  --color-card: #ffffff;
+  --color-line: #e5e7eb;
+  --color-line-strong: #d1d5db;
+
+  --color-ink-50: #f1f5f9;
+  --color-ink-100: #e2e8f0;
+  --color-ink-200: #94a3b8;
+  --color-ink-300: #64748b;
+  --color-ink-400: #334155;
+  --color-ink-500: #0f172a;
+  --color-ink-600: #0c1322;
+  --color-ink-700: #090f1b;
+  --color-ink-800: #070b14;
+  --color-ink-900: #04070d;
+
+  --shadow-soft: 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-lift: 0 1px 2px rgb(15 23 42 / 0.04), 0 12px 32px -12px rgb(15 23 42 / 0.18);
+
+  /*
+   * Movimiento: lo que llega frena al final y lo que se va acelera y dura
+   * menos, para que quitar algo no haga esperar. La confirmación es lo único
+   * lento: es el momento que se quiere que se note.
+   */
+  --duration-fast: 120ms;
+  --duration-normal: 200ms;
+  --duration-exit: 140ms;
+  --duration-slow: 320ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+/*
+ * El color de cada giro, el mismo que en la app del teléfono
+ * (mobile/src/theme/_verticals.scss). Sólo cambia lo que ya es de color —la
+ * acción principal, lo elegido, los enlaces—; el lienzo, las tarjetas y las
+ * líneas siguen neutros. VerticalThemeService pone `data-vertical` en <html>
+ * según el negocio que se ve; sin él queda el azul de marca de BrandPreset.
+ *
+ * El 600 de cada escala es el color del giro: es el que PrimeNG usa para el
+ * botón (`primary.color`), y el 700 el de los enlaces. Los tonos claros son
+ * los de la paleta de Tailwind del mismo matiz y los oscuros bajan un paso,
+ * así el texto blanco de un botón y el texto de un enlace pasan el 4.5:1.
+ *
+ * El bloque vale también para un elemento suelto con `data-vertical` (la
+ * franja de giros de la portada): ahí cambian los `primary-<tono>`, no
+ * `primary` a secas, que PrimeNG resuelve una sola vez en <html>.
+ */
+:root[data-vertical='BARBERSHOP'],
+[data-vertical='BARBERSHOP'] {
+  /*
+   * Carbón: sobrio, el de una barbería clásica. Los claros bajan un paso más
+   * que en los otros giros: el slate-50 es casi blanco y lo elegido sobre una
+   * tarjeta blanca no se notaba.
+   */
+  --p-primary-50: #f1f5f9;
+  --p-primary-100: #e2e8f0;
+  --p-primary-200: #cbd5e1;
+  --p-primary-300: #94a3b8;
+  --p-primary-400: #64748b;
+  --p-primary-500: #475569;
+  --p-primary-600: #334155;
+  --p-primary-700: #1e293b;
+  --p-primary-800: #0f172a;
+  --p-primary-900: #020617;
+  --p-primary-950: #020617;
+}
+
+:root[data-vertical='SALON'],
+[data-vertical='SALON'] {
+  /* Rosa frambuesa: estética, uñas, color. */
+  --p-primary-50: #fdf2f8;
+  --p-primary-100: #fce7f3;
+  --p-primary-200: #fbcfe8;
+  --p-primary-300: #f9a8d4;
+  --p-primary-400: #f472b6;
+  --p-primary-500: #db2777;
+  --p-primary-600: #be185d;
+  --p-primary-700: #9d174d;
+  --p-primary-800: #831843;
+  --p-primary-900: #500724;
+  --p-primary-950: #500724;
+}
+
+:root[data-vertical='SPA'],
+[data-vertical='SPA'] {
+  /* Verde azulado: calma, agua, cabina. */
+  --p-primary-50: #f0fdfa;
+  --p-primary-100: #ccfbf1;
+  --p-primary-200: #99f6e4;
+  --p-primary-300: #5eead4;
+  --p-primary-400: #2dd4bf;
+  --p-primary-500: #0d9488;
+  --p-primary-600: #0f766e;
+  --p-primary-700: #115e59;
+  --p-primary-800: #134e4a;
+  --p-primary-900: #042f2e;
+  --p-primary-950: #042f2e;
+}
+
+:root[data-vertical='CLINIC'],
+[data-vertical='CLINIC'] {
+  /* Azul cielo: limpio, clínico, distinto del azul de marca. */
+  --p-primary-50: #f0f9ff;
+  --p-primary-100: #e0f2fe;
+  --p-primary-200: #bae6fd;
+  --p-primary-300: #7dd3fc;
+  --p-primary-400: #38bdf8;
+  --p-primary-500: #0284c7;
+  --p-primary-600: #0369a1;
+  --p-primary-700: #075985;
+  --p-primary-800: #0c4a6e;
+  --p-primary-900: #082f49;
+  --p-primary-950: #082f49;
+}
+
+:root[data-vertical='RESTAURANT'],
+[data-vertical='RESTAURANT'] {
+  /* Terracota: cocina, horno, mesa. */
+  --p-primary-50: #fff7ed;
+  --p-primary-100: #ffedd5;
+  --p-primary-200: #fed7aa;
+  --p-primary-300: #fdba74;
+  --p-primary-400: #fb923c;
+  --p-primary-500: #ea580c;
+  --p-primary-600: #c2410c;
+  --p-primary-700: #9a3412;
+  --p-primary-800: #7c2d12;
+  --p-primary-900: #431407;
+  --p-primary-950: #431407;
+}
+
+body {
+  font-family: var(--font-sans);
+  background-color: var(--color-canvas);
+  color: var(--color-ink-500);
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  /*
+   * Red de seguridad: si algo se sale de lado, el teléfono aleja la página
+   * entera para que quepa y todo se ve con un ligero zoom. `clip` recorta sin
+   * crear un contenedor de scroll, así los `sticky` siguen funcionando.
+   */
+  overflow-x: clip;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+/*
+ * iOS acerca la página al enfocar un campo con letra de menos de 16px y no
+ * vuelve a alejarla. En pantallas táctiles los campos van a 16px como mínimo.
+ */
+@media (hover: none) and (pointer: coarse) {
+  input,
+  select,
+  textarea {
+    font-size: max(1rem, 16px);
+  }
+}
+
+/* Foco visible para teclado en todo lo operable; el ratón no lo enciende. */
+:where(a, button, [role='button'], [tabindex]):focus-visible {
+  outline: 2px solid var(--p-primary-color);
+  outline-offset: 2px;
+  border-radius: 0.5rem;
+}
+
+::selection {
+  background-color: var(--p-primary-100);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+img,
+video {
+  max-width: 100%;
+}
+
+/*
+ * `.sc-label`: el mismo rótulo sobre un grupo de controles, que no es de un solo campo.
+ * Va en la capa base para que las utilidades le ganen: una ficha que es un
+ * `<label>` (sc-choice) tiene que poder poner su propio color.
+ */
+@layer base {
+  label,
+  .sc-label {
+    color: var(--color-ink-400);
+    font-weight: 500;
+    font-size: 0.8125rem;
+  }
+}
+
+/*
+ * Superficies. Van como utilidades para ajustar borde y sombra en un solo
+ * sitio.
+ *
+ *   sc-card        tarjeta/panel estándar, plana
+ *   sc-card-hover  tarjeta que responde (listas, catálogo público)
+ *   sc-group       lista agrupada: una tarjeta, filas separadas por una línea
+ *   sc-row         fila de una lista agrupada que se puede tocar
+ *   sc-well        hueco hundido donde vive otro contenido (listas, vacíos)
+ *   sc-sidebar     barra lateral blanca del panel
+ */
+@utility sc-card {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  box-shadow: var(--shadow-soft);
+}
+
+/*
+ * El hover sólo donde hay ratón: en el teléfono se quedaría pegado tras el
+ * toque. Al pulsar, la tarjeta cede un poco en cualquier dispositivo.
+ */
+@utility sc-card-hover {
+  cursor: pointer;
+  transition:
+    box-shadow 160ms ease,
+    border-color 160ms ease,
+    transform 120ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      box-shadow: var(--shadow-lift);
+      border-color: var(--color-line-strong);
+    }
+  }
+
+  &:active {
+    transform: scale(0.985);
+  }
+}
+
+@utility sc-group {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: 1rem;
+  overflow: hidden;
+
+  & > * + * {
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+@utility sc-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+
+  /* La fila elegida (aria-pressed) conserva su fondo al pasar el ratón. */
+  @media (hover: hover) {
+    &:hover:not([aria-pressed='true']) {
+      background-color: var(--color-canvas);
+    }
+  }
+
+  &:active:not([aria-pressed='true']) {
+    background-color: var(--color-ink-50);
+  }
+}
+
+@utility sc-well {
+  background-color: var(--color-canvas);
+  border: 1px dashed var(--color-line-strong);
+  border-radius: 0.875rem;
+}
+
+@utility sc-sidebar {
+  background-color: var(--color-card);
+  border-right: 1px solid var(--color-line);
+  color: var(--color-ink-500);
+}
+
+/* Rótulo pequeño sobre una sección o un grupo ("HOY", "PRÓXIMAS"). */
+@utility sc-eyebrow {
+  color: var(--color-ink-300);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Rejillas de tarjetas centradas: una fila incompleta queda centrada. */
+@utility card-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+
+  & > * {
+    width: calc((100% - 1rem) / 2);
+  }
+
+  @media (width >= 40rem) {
+    & > * {
+      width: calc((100% - 2rem) / 3);
+    }
+  }
+
+  @media (width >= 64rem) {
+    & > * {
+      width: calc((100% - 3rem) / 4);
+    }
+  }
+}
+
+@utility list-grid {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: 1fr;
+
+  @media (width >= 40rem) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (width >= 64rem) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Esqueleto de carga: rectángulo suave con brillo en movimiento. Aparece con
+ * un retraso: si la respuesta llega enseguida no llega a parpadear.
+ */
+@utility sc-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--color-line);
+  border-radius: 0.75rem;
+  animation: sc-fade-in var(--duration-normal) ease-out 150ms both;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      100deg,
+      transparent 20%,
+      rgb(255 255 255 / 0.7) 50%,
+      transparent 80%
+    );
+    animation: sc-skeleton-sweep 1.6s ease-in-out infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes sc-skeleton-sweep {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/*
+ * Lo que llega a la pantalla —el contenido que sustituye al esqueleto, una
+ * fila nueva de una lista— sube 6px mientras aparece. Basta con ponerla: la
+ * animación corre al crearse el elemento, así que una lista que se refresca
+ * sólo anima las filas que no estaban. `--sc-enter-delay` escalona una lista.
+ */
+@utility sc-enter {
+  animation: sc-enter var(--duration-normal) var(--ease-enter) var(--sc-enter-delay, 0ms) both;
+}
+
+/*
+ * En el contenedor de una lista: sus primeras filas entran una tras otra,
+ * 40ms de separación; de la sexta en adelante ya no esperan más.
+ */
+@utility sc-stagger {
+  & > :nth-child(2) {
+    --sc-enter-delay: 40ms;
+  }
+  & > :nth-child(3) {
+    --sc-enter-delay: 80ms;
+  }
+  & > :nth-child(4) {
+    --sc-enter-delay: 120ms;
+  }
+  & > :nth-child(5) {
+    --sc-enter-delay: 160ms;
+  }
+  & > :nth-child(n + 6) {
+    --sc-enter-delay: 200ms;
+  }
+}
+
+/* Lo que se va; con `animate.leave` Angular espera a que acabe para quitarlo. */
+@utility sc-leave {
+  animation: sc-leave var(--duration-exit) var(--ease-exit) both;
+}
+
+/* El check de una confirmación: crece con un pequeño rebote. */
+@utility sc-pop {
+  animation: sc-pop var(--duration-slow) var(--ease-enter) 80ms both;
+}
+
+/*
+ * Tarjeta de sellos. Un sello nuevo cae como un sello de goma: llega grande
+ * y girado, aplasta un poco y se asienta. `--sc-stamp-delay` escalona varios.
+ */
+@utility sc-stamp {
+  animation: sc-stamp 520ms var(--ease-enter) var(--sc-stamp-delay, 200ms) both;
+}
+
+/* La tarjeta que acaba de ganar la gratis: un aro que late dos veces. */
+@utility sc-reward-glow {
+  animation: sc-reward-glow 1100ms ease-out 2;
+}
+
+/* Chispas que salen del regalo al celebrar; cada una lleva su `--sc-angle`. */
+@utility sc-spark {
+  animation: sc-spark 900ms var(--ease-enter) 180ms both;
+}
+
+@keyframes sc-stamp {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-14deg);
+  }
+  55% {
+    opacity: 1;
+    transform: scale(0.88) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+
+@keyframes sc-reward-glow {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--p-primary-500) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 14px color-mix(in oklab, var(--p-primary-500) 0%, transparent);
+  }
+}
+
+@keyframes sc-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--sc-angle)) translateY(0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--sc-angle)) translateY(-64px) scale(1);
+  }
+}
+
+@keyframes sc-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes sc-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@keyframes sc-leave {
+  to {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes sc-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* Chips de selección (fechas, horas): borde fino en reposo, relleno al elegir. */
+@utility sc-chip {
+  border: 1px solid var(--color-line);
+  background-color: var(--color-card);
+  color: var(--color-ink-500);
+  border-radius: 0.75rem;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease,
+    transform 120ms ease;
+
+  @media (hover: hover) {
+    &:hover:not(:disabled) {
+      border-color: var(--p-primary-300);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.96);
+  }
+
+  &:disabled {
+    color: var(--color-ink-200);
+    background-color: var(--color-canvas);
+    cursor: not-allowed;
+  }
+}
+
+/*
+ * Ficha con casilla para elegir varios (las mesas o barberos de un servicio).
+ * Elegida queda en un tono suave del color del giro, no rellena: la casilla
+ * marcada se sigue viendo y el texto conserva el contraste. Mide 44px de alto
+ * para el dedo.
+ */
+@utility sc-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.875rem 0.5rem 0.75rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 0.75rem;
+  background-color: var(--color-card);
+  color: var(--color-ink-500);
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--p-primary-300);
+    }
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--p-primary-color);
+    outline-offset: 2px;
+  }
+}
+
+@utility sc-choice-active {
+  background-color: var(--p-primary-50);
+  border-color: var(--p-primary-600);
+  color: var(--p-primary-800);
+
+  @media (hover: hover) {
+    &:hover {
+      border-color: var(--p-primary-700);
+    }
+  }
+}
+
+@utility sc-chip-active {
+  background-color: var(--p-primary-color);
+  border-color: var(--p-primary-color);
+  color: #fff;
+}
+
+/*
+ * PrimeNG por tokens: los componentes que no se tocan plantilla a plantilla
+ * (diálogos, desplegables, mensajes) entran solos al estilo.
+ */
+:root {
+  --p-button-border-radius: 0.75rem;
+  --p-button-padding-y: 0.6rem;
+  --p-button-label-font-weight: 600;
+
+  --p-form-field-background: var(--color-card);
+  --p-form-field-border-color: var(--color-line-strong);
+  --p-form-field-hover-border-color: var(--p-primary-300);
+  --p-form-field-focus-border-color: var(--p-primary-color);
+  --p-form-field-focus-ring-shadow: 0 0 0 3px var(--p-primary-100);
+  --p-form-field-border-radius: 0.75rem;
+  --p-form-field-padding-x: 0.9rem;
+  --p-form-field-padding-y: 0.65rem;
+
+  --p-dialog-background: var(--color-card);
+  --p-dialog-border-color: var(--color-line);
+  --p-dialog-border-radius: 1.25rem;
+  --p-dialog-shadow: var(--shadow-lift);
+
+  --p-overlay-popover-background: var(--color-card);
+  --p-overlay-popover-border-color: var(--color-line);
+  --p-overlay-popover-border-radius: 1rem;
+  --p-overlay-select-background: var(--color-card);
+  --p-overlay-select-border-color: var(--color-line);
+  --p-overlay-select-border-radius: 1rem;
+
+  --p-message-border-radius: 0.875rem;
+  --p-toast-border-radius: 0.875rem;
+  --p-tag-border-radius: 999px;
+}
+
+.p-dialog {
+  max-width: 94vw;
+  max-height: 90dvh;
+}
+
+/* Cajón del panel en móvil: el contenido trae su propio margen, como la sidebar. */
+.sc-drawer .p-drawer-header {
+  padding: 1rem 1rem 0.75rem 1.25rem;
+}
+
+.sc-drawer .p-drawer-title {
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.sc-drawer .p-drawer-content {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+
+.p-dialog-content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.p-datepicker-panel,
+.p-select-overlay,
+.p-autocomplete-overlay,
+.p-popover {
+  max-width: 96vw;
+}
+
+@media (max-width: 480px) {
+  .p-datepicker-panel {
+    width: 96vw;
+  }
+
+  .p-datepicker-calendar {
+    width: 100%;
+  }
+
+  .p-toast {
+    width: calc(100vw - 2rem);
+    max-width: calc(100vw - 2rem);
+  }
+}
+
+.p-datepicker,
+.p-select,
+.p-autocomplete,
+.p-inputmask,
+.p-password,
+.p-inputnumber,
+.p-inputtext {
+  max-width: 100%;
+}
+
+.p-datepicker-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.p-selectbutton {
+  max-width: 100%;
+  overflow-x: auto;
+}

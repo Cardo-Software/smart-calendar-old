@@ -1,0 +1,101 @@
+<ion-content class="landing-page__content">
+  <section class="landing-hero">
+    <div class="landing-hero__brand">
+      <span class="landing-hero__mark">
+        <ion-icon name="calendar-outline" aria-hidden="true" />
+      </span>
+      <span class="landing-hero__name">Smart Calendar</span>
+    </div>
+
+    <span class="landing-hero__eyebrow">Citas y reservas en línea</span>
+    <h1 class="landing-hero__headline">
+      Tu agenda llena, sin llamadas ni mensajes perdidos
+    </h1>
+    <p class="landing-hero__text">
+      Una página de reservas propia para tu negocio, una agenda clara para tu
+      equipo y recordatorios automáticos para que tus clientes no falten.
+    </p>
+  </section>
+
+  <div class="landing-sheet">
+    <section class="landing-start">
+      <ion-button
+        class="landing-start__cta"
+        expand="block"
+        (click)="goToSignup()"
+      >
+        Crear mi negocio
+        <ion-icon slot="end" name="arrow-forward-outline" aria-hidden="true" />
+      </ion-button>
+
+      <ion-button
+        class="landing-start__secondary"
+        expand="block"
+        fill="outline"
+        (click)="goToLogin()"
+      >
+        Iniciar sesión
+      </ion-button>
+
+      <p class="landing-start__note">Gratis. Sin tarjeta. Listo en 3 minutos.</p>
+
+      <button class="landing-start__demo" type="button" (click)="goToDemo()">
+        Ver cómo lo ve un cliente
+      </button>
+    </section>
+
+    <section class="landing-section">
+      <h2 class="landing-section__title">
+        Hecho para negocios que viven de su agenda
+      </h2>
+      <p class="landing-section__text">
+        El mismo panel habla el idioma de tu giro: barberos, estilistas, mesas
+        o consultorios.
+      </p>
+      <ul class="landing-verticals">
+        @for (vertical of verticals; track vertical.type) {
+          <li class="landing-verticals__item">
+            <span class="landing-verticals__icon">
+              <ion-icon [name]="vertical.icon" aria-hidden="true" />
+            </span>
+            <span class="landing-verticals__name">{{ vertical.name }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="landing-section">
+      <h2 class="landing-section__title">Cómo funciona</h2>
+      <ol class="landing-steps">
+        @for (step of steps; track step.title; let i = $index) {
+          <li class="landing-steps__item">
+            <span class="landing-steps__number">{{ i + 1 }}</span>
+            <div class="landing-steps__body">
+              <h3 class="landing-steps__title">{{ step.title }}</h3>
+              <p class="landing-steps__text">{{ step.text }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+
+    <section class="landing-section">
+      <h2 class="landing-section__title">Todo lo que trae</h2>
+      <ul class="landing-features">
+        @for (feature of features; track feature.title) {
+          <li class="landing-features__item">
+            <span class="landing-features__icon">
+              <ion-icon [name]="feature.icon" aria-hidden="true" />
+            </span>
+            <div class="landing-features__body">
+              <h3 class="landing-features__title">{{ feature.title }}</h3>
+              <p class="landing-features__text">{{ feature.text }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <footer class="landing-footer">© 2026 Smart Calendar</footer>
+  </div>
+</ion-content>

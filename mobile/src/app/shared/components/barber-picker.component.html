@@ -1,0 +1,45 @@
+<ul class="barber-picker">
+  @for (barber of barbers(); track barber.id) {
+    <li class="barber-picker__item">
+      <button
+        class="barber-picker__button"
+        type="button"
+        [attr.aria-pressed]="selectable() ? barber.id === selectedId() : null"
+        (click)="selected.emit(barber)"
+      >
+        @if (barber.photo; as photo) {
+          <img class="barber-picker__photo" [src]="photo" alt="" />
+        } @else {
+          <span class="barber-picker__photo barber-picker__photo--empty">
+            {{ initial(barber.name) }}
+          </span>
+        }
+
+        <span class="barber-picker__info">
+          <span class="barber-picker__name">{{ barber.name }}</span>
+          @if (note(barber); as specialty) {
+            <span class="barber-picker__specialty">{{ specialty }}</span>
+          }
+        </span>
+
+        @if (!selectable()) {
+          <ion-icon
+            class="barber-picker__chevron"
+            name="chevron-forward-outline"
+            aria-hidden="true"
+          />
+        } @else if (barber.id === selectedId()) {
+          <ion-icon
+            class="barber-picker__check"
+            name="checkmark-outline"
+            aria-hidden="true"
+          />
+        }
+      </button>
+    </li>
+  } @empty {
+    <li class="barber-picker__empty">
+      <app-empty-state [icon]="emptyIcon()" [heading]="emptyMessage()" />
+    </li>
+  }
+</ul>

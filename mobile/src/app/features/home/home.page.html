@@ -1,0 +1,77 @@
+<ion-content class="home-page__content">
+  <section class="home-hero">
+    @if (user(); as profile) {
+      <p class="home-hero__greeting">Hola, {{ profile.name }}</p>
+    }
+
+    <h1 class="home-hero__headline">{{ headline() }}</h1>
+
+    <nav class="home-actions" aria-label="Accesos rápidos">
+      <button class="home-actions__item" type="button" (click)="goToBooking()">
+        <ion-icon
+          class="home-actions__icon"
+          name="calendar-outline"
+          aria-hidden="true"
+        />
+        Reservar
+      </button>
+
+      <button class="home-actions__item" type="button" (click)="goToBarbers()">
+        <ion-icon
+          class="home-actions__icon"
+          [name]="vertical().icon"
+          aria-hidden="true"
+        />
+        {{ vertical().resourceMany }}
+      </button>
+
+      <button
+        class="home-actions__item"
+        type="button"
+        (click)="goToAppointments()"
+      >
+        <ion-icon
+          class="home-actions__icon"
+          name="time-outline"
+          aria-hidden="true"
+        />
+        Mis citas
+      </button>
+    </nav>
+  </section>
+
+  <section class="home-sheet">
+    @if (isLoading()) {
+      <app-skeleton [count]="3" />
+    } @else {
+      @if (business()?.photo; as photo) {
+        <img class="home-sheet__photo" [src]="photo" alt="Foto del local" />
+      } @else {
+        <div class="home-sheet__photo home-sheet__photo--empty">
+          <ion-icon name="image-outline" aria-hidden="true" />
+          <span class="home-sheet__placeholder">Foto del local</span>
+        </div>
+      }
+
+      <p class="home-sheet__description">{{ description() }}</p>
+
+      <ion-button class="home-sheet__cta" expand="block" (click)="goToBooking()">
+        <ion-icon slot="start" name="calendar-outline" aria-hidden="true" />
+        Agendar cita
+      </ion-button>
+
+      @if (reviewUrl()) {
+        <button class="home-sheet__reviews" type="button" (click)="openReviews()">
+          <ion-icon name="star-outline" aria-hidden="true" />
+          Échale un vistazo a nuestras reseñas…
+        </button>
+      }
+
+      @if (errorMessage(); as message) {
+        <ion-note class="home-sheet__error" role="alert" color="danger">
+          {{ message }}
+        </ion-note>
+      }
+    }
+  </section>
+</ion-content>

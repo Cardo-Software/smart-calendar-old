@@ -1,0 +1,245 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        aria-label="Volver al negocio"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Servicios</ion-title>
+    @if (isOwner()) {
+      <ion-buttons slot="end">
+        <ion-button
+          class="page-header__action"
+          aria-label="Nuevo servicio"
+          (click)="openNew()"
+        >
+          <ion-icon slot="icon-only" name="add-outline" />
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="services-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        Servicios
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="services-page">
+    @if (isLoading()) {
+      <app-skeleton [count]="3" variant="row" />
+    } @else if (errorMessage(); as message) {
+      <ion-note class="services-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    } @else if (services().length === 0) {
+      <app-empty-state
+        icon="pricetags-outline"
+        heading="Todavía no hay servicios"
+        message="Sin catálogo no hay nada que reservar."
+      >
+        @if (isOwner()) {
+          <ion-button
+            class="services-page__empty-action"
+            expand="block"
+            (click)="openNew()"
+          >
+            Crear el primero
+          </ion-button>
+        }
+      </app-empty-state>
+    } @else {
+      <ul class="service-list">
+        @for (service of services(); track service.id) {
+          <li class="service-list__item" animate.leave="service-list__item--leaving">
+            <button
+              class="service-list__button"
+              type="button"
+              [disabled]="!isOwner()"
+              (click)="openEdit(service)"
+            >
+              <span class="service-list__head">
+                <span class="service-list__name">{{ service.name }}</span>
+                @if (service.price !== null) {
+                  <span class="service-list__price">
+                    {{ formatPrice(service.price) }}
+                  </span>
+                }
+              </span>
+              <span class="service-list__meta">
+                {{ service.durationMinutes }} min
+              </span>
+              @if (service.resourceIds.length === 0) {
+                <span class="service-list__unoffered">
+                  No lo ofrece nadie: el cliente no puede pedirlo.
+                </span>
+              } @else {
+                <span class="service-list__offered">
+                  {{ offeredBy(service) }}
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</ion-content>
+
+<!--
+  Se abre a dos tercios, como la hoja de una mesa: el catálogo asoma detrás.
+  Se puede subir del todo; sin `expandToScroll` lo de abajo se alcanza
+  desplazando dentro de la hoja.
+-->
+<ion-modal
+  class="service-editor"
+  [isOpen]="isEditorOpen()"
+  [initialBreakpoint]="0.7"
+  [breakpoints]="[0, 0.7, 1]"
+  [expandToScroll]="false"
+  (didDismiss)="closeEditor()"
+>
+  <ng-template>
+    <ion-header class="page-header">
+      <ion-toolbar class="page-header__toolbar">
+        <ion-buttons slot="start">
+          <ion-button class="page-header__action" (click)="closeEditor()">
+            Cancelar
+          </ion-button>
+        </ion-buttons>
+        <ion-title>{{ editorTitle() }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button
+            class="page-header__action page-header__save"
+            strong
+            [disabled]="isSaving()"
+            [attr.aria-busy]="isSaving() || null"
+            (click)="save()"
+          >
+            <span
+              class="page-header__save-label"
+              [class.page-header__save-label--hidden]="isSaving()"
+            >
+              Guardar
+            </span>
+            @if (isSaving()) {
+              <ion-spinner class="page-header__save-spinner" name="crescent" />
+              <span class="u-visually-hidden">Guardando</span>
+            }
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+
+    <ion-content class="service-editor__content">
+      <form class="service-form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="service-form__field">
+          <ion-input
+            class="service-form__input"
+            formControlName="name"
+            labelPlacement="stacked"
+            type="text"
+            autocapitalize="sentences"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Nombre</span>
+          </ion-input>
+        </div>
+
+        <div class="service-form__row">
+          <div class="service-form__field">
+            <ion-input
+              class="service-form__input"
+              formControlName="durationMinutes"
+              labelPlacement="stacked"
+              type="number"
+              inputmode="numeric"
+              min="5"
+              max="480"
+            >
+              <span class="field-label" slot="label">Minutos</span>
+            </ion-input>
+          </div>
+
+          <div class="service-form__field">
+            <ion-input
+              class="service-form__input"
+              formControlName="price"
+              labelPlacement="stacked"
+              type="number"
+              inputmode="decimal"
+              min="0"
+              [max]="maxPrice"
+              placeholder="Sin precio"
+            >
+              <span class="field-label" slot="label">Precio</span>
+            </ion-input>
+          </div>
+        </div>
+
+        <small class="service-form__hint">
+          Sin precio, el cliente ve el servicio sin costo anunciado.
+        </small>
+
+        <fieldset class="service-form__offered">
+          <legend class="field-label">Quién lo ofrece</legend>
+          @if (resources().length === 0) {
+            <p class="service-form__hint">
+              Todavía no hay a quién asignarlo. Da de alta un recurso primero.
+            </p>
+          } @else {
+            <ul class="picker">
+              @for (resource of resources(); track resource.id) {
+                <li>
+                  <button
+                    class="picker__chip"
+                    type="button"
+                    [class.picker__chip--on]="isPicked(resource.id)"
+                    [attr.aria-pressed]="isPicked(resource.id)"
+                    (click)="togglePicked(resource.id)"
+                  >
+                    {{ resource.name }}
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </fieldset>
+
+        @if (errorMessage(); as message) {
+          <ion-note class="service-form__error" role="alert" color="danger">
+            {{ message }}
+          </ion-note>
+        }
+
+        @if (editing(); as service) {
+          <ion-button
+            expand="block"
+            fill="clear"
+            color="danger"
+            [disabled]="isSaving()"
+            (click)="archive(service)"
+          >
+            <ion-icon slot="start" name="trash-outline" aria-hidden="true" />
+            Retirar del catálogo
+          </ion-button>
+        }
+      </form>
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+<ion-toast
+  [isOpen]="toastMessage() !== null"
+  [message]="toastMessage() ?? ''"
+  [duration]="2000"
+  (didDismiss)="toastMessage.set(null)"
+/>

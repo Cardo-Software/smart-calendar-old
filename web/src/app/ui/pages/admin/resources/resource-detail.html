@@ -1,0 +1,170 @@
+@if (loading()) {
+  <app-skeleton [count]="4" height="6rem" />
+} @else if (loadError()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Volver" [outlined]="true" routerLink="/admin/recursos" />
+  </app-empty-state>
+} @else if (resource(); as resource) {
+  <app-page-header [eyebrow]="labelOne()" [title]="resource.name">
+    <p-button label="Volver" icon="pi pi-arrow-left" [text]="true" routerLink="/admin/recursos" />
+    <p-button
+      label="Dar de baja"
+      icon="pi pi-trash"
+      severity="danger"
+      [outlined]="true"
+      (onClick)="archive()"
+    />
+  </app-page-header>
+
+  <div class="sc-enter grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <!-- Datos -->
+    <form class="sc-card flex flex-col gap-4 p-5 md:p-6" (ngSubmit)="saveInfo()">
+      <h2 class="text-ink-500 font-bold">Datos</h2>
+      @if (auth.vertical()?.showsResourcePhoto) {
+        <app-image-upload [value]="photo()" (valueChange)="photo.set($event)" />
+      }
+      <div class="flex flex-col gap-1.5">
+        <label for="rd-name">Nombre</label>
+        <input
+          pInputText
+          id="rd-name"
+          name="name"
+          class="w-full"
+          maxlength="120"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="rd-desc">{{ isTable() ? 'Ubicación' : 'Especialidad' }}</label>
+        <input
+          pInputText
+          id="rd-desc"
+          name="description"
+          class="w-full"
+          maxlength="160"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+        />
+      </div>
+      @if (isTable()) {
+        <div class="flex flex-col gap-1.5">
+          <label for="rd-capacity">Capacidad (personas)</label>
+          <p-inputnumber
+            inputId="rd-capacity"
+            name="capacity"
+            [ngModel]="capacity()"
+            (ngModelChange)="capacity.set($event)"
+            [min]="1"
+            [max]="500"
+            [showButtons]="true"
+            styleClass="w-full"
+          />
+        </div>
+      }
+      @if (infoError(); as error) {
+        <p-message severity="error" [text]="errorKey(error)" />
+      }
+      <div class="flex justify-end">
+        <p-button
+          type="submit"
+          label="Guardar"
+          [loading]="infoBusy()"
+          [disabled]="!infoChanges.dirty() || name().trim().length < 2"
+        />
+      </div>
+    </form>
+
+    <!-- Servicios que ofrece -->
+    <section class="sc-card flex flex-col gap-4 p-5 md:p-6">
+      <div>
+        <h2 class="text-ink-500 font-bold">Servicios que ofrece</h2>
+        <p class="text-ink-300 text-sm">
+          Sólo se podrán reservar con este recurso los servicios marcados.
+        </p>
+      </div>
+      @if ((catalog.services() ?? []).length === 0) {
+        <p class="sc-well text-ink-300 px-4 py-5 text-center text-sm">
+          Primero crea servicios en
+          <a routerLink="/admin/servicios" class="text-primary-700 ml-1 font-medium">Servicios</a>
+        </p>
+      } @else {
+        <ul class="flex flex-col gap-2">
+          @for (service of catalog.services(); track service.id) {
+            <li class="border-line flex items-center gap-3 rounded-xl border px-3 py-2.5">
+              <p-checkbox
+                [binary]="true"
+                [inputId]="'svc-' + service.id"
+                [ngModel]="serviceIds().includes(service.id)"
+                (ngModelChange)="toggleService(service.id, $event)"
+              />
+              <label
+                [for]="'svc-' + service.id"
+                class="text-ink-500 flex-1 cursor-pointer text-sm font-medium"
+              >
+                {{ service.name }}
+                <span class="text-ink-300 text-xs font-normal"
+                  >· {{ service.durationMinutes }} min</span
+                >
+              </label>
+            </li>
+          }
+        </ul>
+        <div class="flex justify-end">
+          <p-button
+            label="Guardar"
+            [loading]="servicesBusy()"
+            [disabled]="!servicesChanges.dirty()"
+            (onClick)="saveServices()"
+          />
+        </div>
+      }
+    </section>
+
+    <!-- Horario -->
+    <section class="sc-card flex flex-col gap-4 p-5 md:p-6 lg:col-span-2">
+      <div>
+        <h2 class="text-ink-500 font-bold">{{ words.title }}</h2>
+        <p class="text-ink-300 text-sm">{{ words.hint }}</p>
+      </div>
+      <app-schedule-editor
+        [value]="schedule()"
+        [entryLabel]="words.entry"
+        [newEntry]="words.newEntry"
+        (valueChange)="schedule.set($event)"
+      />
+      @if (scheduleError(); as error) {
+        <p-message severity="error" [text]="errorKey(error)" />
+      }
+      <div class="flex justify-end">
+        <p-button
+          [label]="words.save"
+          [loading]="scheduleBusy()"
+          [disabled]="!scheduleChanges.dirty()"
+          (onClick)="saveSchedule()"
+        />
+      </div>
+    </section>
+
+    <!-- Portafolio -->
+    @if (showsPortfolio()) {
+      <section class="sc-card flex flex-col gap-4 p-5 md:p-6 lg:col-span-2">
+        <div>
+          <h2 class="text-ink-500 font-bold">Portafolio</h2>
+          <p class="text-ink-300 text-sm">
+            Fotos antes/después que verán tus clientes en la página pública.
+          </p>
+        </div>
+        <app-portfolio-editor [items]="portfolio()" (itemsChange)="portfolio.set($event)" />
+        <div class="flex justify-end">
+          <p-button
+            label="Guardar"
+            [loading]="portfolioBusy()"
+            [disabled]="!portfolioChanges.dirty() || !portfolioComplete()"
+            (onClick)="savePortfolio()"
+          />
+        </div>
+      </section>
+    }
+  </div>
+}

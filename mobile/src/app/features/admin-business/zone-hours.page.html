@@ -1,0 +1,163 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        aria-label="Volver al horario"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ zone()?.name ?? 'Zona' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="zone-hours__content page-content">
+  <div class="zone-hours">
+    @if (isLoading()) {
+    <app-skeleton [count]="4" variant="row" />
+    } @else if (zone()) {
+    <div class="zone-hours__field">
+      <ion-input
+        class="zone-hours__input"
+        labelPlacement="stacked"
+        type="text"
+        maxlength="60"
+        autocapitalize="sentences"
+        [value]="name()"
+        [disabled]="!isOwner()"
+        (ionInput)="changeName($event)"
+      >
+        <span class="field-label" slot="label">Nombre</span>
+      </ion-input>
+    </div>
+
+    <section class="zone-hours__section">
+      <ul class="zone-hours__list">
+        <li class="zone-hours__item">
+          <ion-toggle
+            class="zone-hours__toggle"
+            justify="space-between"
+            [checked]="ownHours()"
+            [disabled]="!isOwner()"
+            (ionChange)="changeOwnHours($event)"
+          >
+            Horario propio
+          </ion-toggle>
+        </li>
+      </ul>
+      <p class="zone-hours__hint">
+        Apagado, sus mesas abren cuando abre el restaurante.
+      </p>
+    </section>
+
+    @if (ownHours()) {
+    <section class="zone-hours__section">
+      <h2 class="zone-hours__label">Horas</h2>
+      <ul class="zone-hours__list">
+        <li class="zone-hours__item">
+          <ion-select
+            class="zone-hours__select"
+            label="Abre a las"
+            interface="action-sheet"
+            [interfaceOptions]="{ header: 'Abre a las' }"
+            [value]="opensAt()"
+            [disabled]="!isOwner()"
+            (ionChange)="changeOpensAt($event)"
+          >
+            @for (hour of hours; track hour) {
+            <ion-select-option [value]="hour">{{ hour }}</ion-select-option>
+            }
+          </ion-select>
+        </li>
+        <li class="zone-hours__item">
+          <ion-select
+            class="zone-hours__select"
+            label="Cierra a las"
+            interface="action-sheet"
+            placeholder="Elige"
+            [interfaceOptions]="{ header: 'Cierra a las' }"
+            [value]="closesAt()"
+            [disabled]="!isOwner()"
+            (ionChange)="changeClosesAt($event)"
+          >
+            @for (hour of closingHours(); track hour) {
+            <ion-select-option [value]="hour">{{ hour }}</ion-select-option>
+            }
+          </ion-select>
+        </li>
+      </ul>
+    </section>
+
+    <section class="zone-hours__section">
+      <h2 class="zone-hours__label">Días que abre</h2>
+      <ul class="zone-hours__list">
+        @for (day of week; track day.weekday) {
+        <li class="zone-hours__item">
+          <ion-toggle
+            class="zone-hours__toggle"
+            justify="space-between"
+            [checked]="isOpen(day.weekday)"
+            [disabled]="!isOwner()"
+            (ionChange)="toggleDay(day.weekday, $event)"
+          >
+            {{ day.label }}
+          </ion-toggle>
+        </li>
+        }
+      </ul>
+    </section>
+
+    @if (closesAt()) {
+    <p class="zone-hours__summary">
+      <ion-icon
+        class="zone-hours__summary-icon"
+        name="time-outline"
+        aria-hidden="true"
+      />
+      {{ summary() }}
+    </p>
+    } @else {
+    <ion-note class="zone-hours__error" role="alert" color="danger">
+      El cierre tiene que ir después de la apertura.
+    </ion-note>
+    } } } @if (errorMessage(); as message) {
+    <ion-note class="zone-hours__error" role="alert" color="danger">
+      {{ message }}
+    </ion-note>
+    } @if (zone() && isOwner()) {
+    <ion-button
+      class="zone-hours__submit"
+      expand="block"
+      [disabled]="!canSave()"
+      (click)="save()"
+    >
+      @if (isSaving()) {
+      <ion-spinner name="crescent" />
+      } @else { Guardar zona }
+    </ion-button>
+
+    <ion-button
+      expand="block"
+      fill="clear"
+      color="danger"
+      (click)="isDeleteAlertOpen.set(true)"
+    >
+      Eliminar zona
+    </ion-button>
+    } @else if (zone()) {
+    <ion-note class="zone-hours__hint" color="medium">
+      Sólo el dueño puede cambiar las zonas.
+    </ion-note>
+    }
+  </div>
+
+  <ion-alert
+    [isOpen]="isDeleteAlertOpen()"
+    [header]="'¿Eliminar ' + (zone()?.name ?? 'la zona') + '?'"
+    [message]="deleteMessage()"
+    [buttons]="deleteButtons"
+    (didDismiss)="isDeleteAlertOpen.set(false)"
+  />
+</ion-content>

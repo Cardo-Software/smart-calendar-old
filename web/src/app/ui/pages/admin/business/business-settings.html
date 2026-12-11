@@ -1,0 +1,264 @@
+@if (loading()) {
+  <app-skeleton [count]="3" height="8rem" />
+} @else if (loadError()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="load()" />
+  </app-empty-state>
+} @else if (business(); as business) {
+  <app-page-header
+    [eyebrow]="auth.vertical()?.name ?? ''"
+    title="Mi negocio"
+    subtitle="Datos de contacto, página pública, recordatorios y tu cuenta."
+  >
+    <a
+      [href]="publicUrl()"
+      target="_blank"
+      rel="noopener"
+      class="text-primary-700 text-sm font-semibold no-underline hover:underline"
+      ><i class="pi pi-external-link mr-1"></i>Ver página pública</a
+    >
+  </app-page-header>
+
+  @if (errorKey(); as key) {
+    <p-message severity="error" [text]="key" styleClass="mb-4" />
+  }
+
+  <div class="sc-enter grid grid-cols-1 gap-5 lg:grid-cols-2">
+    <!-- Contacto -->
+    <form class="sc-card flex flex-col gap-4 p-5 md:p-6" (ngSubmit)="saveContact()">
+      <h2 class="text-ink-500 font-bold">Datos del negocio</h2>
+      <div class="flex flex-col gap-1.5">
+        <label for="bz-name">Nombre del negocio</label>
+        <input
+          pInputText
+          id="bz-name"
+          name="name"
+          class="w-full"
+          maxlength="120"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="bz-address">Dirección</label>
+        <input
+          pInputText
+          id="bz-address"
+          name="address"
+          class="w-full"
+          maxlength="255"
+          [ngModel]="address()"
+          (ngModelChange)="address.set($event)"
+        />
+      </div>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div class="flex flex-col gap-1.5">
+          <label for="bz-phone">Teléfono</label>
+          <input
+            pInputText
+            id="bz-phone"
+            name="phone"
+            class="w-full"
+            inputmode="tel"
+            [ngModel]="phone()"
+            (ngModelChange)="phone.set($event)"
+          />
+          @if (fieldError()['phone']) {
+            <p class="text-xs text-red-600">De 8 a 15 dígitos, con + opcional.</p>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label for="bz-email">Correo de contacto</label>
+          <input
+            pInputText
+            id="bz-email"
+            name="contactEmail"
+            type="email"
+            class="w-full"
+            aria-describedby="bz-email-hint"
+            [ngModel]="contactEmail()"
+            (ngModelChange)="contactEmail.set($event)"
+          />
+          <p id="bz-email-hint" class="text-ink-300 text-xs">
+            Lo ven tus clientes. Para iniciar sesión usas el de "Correo para iniciar sesión".
+          </p>
+        </div>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="bz-tz">Zona horaria</label>
+        <p-select
+          inputId="bz-tz"
+          name="timezone"
+          [options]="timezones"
+          optionLabel="label"
+          optionValue="value"
+          [ngModel]="timezone()"
+          (ngModelChange)="timezone.set($event)"
+          styleClass="w-full"
+          [filter]="true"
+        />
+        <p class="text-ink-300 text-xs">
+          Define qué hora es "ahora" para tu agenda, tus recordatorios y el reloj del panel.
+        </p>
+      </div>
+      <div class="flex justify-end">
+        <p-button
+          type="submit"
+          label="Guardar"
+          [loading]="busy() === 'contact'"
+          [disabled]="!changes.contact.dirty() || name().trim().length < 2"
+        />
+      </div>
+    </form>
+
+    <!-- Página pública -->
+    <form class="sc-card flex flex-col gap-4 p-5 md:p-6" (ngSubmit)="savePage()">
+      <div>
+        <h2 class="text-ink-500 font-bold">Página pública</h2>
+        <p class="text-ink-300 text-sm">
+          Portada, titular y descripción que ven tus clientes al entrar.
+        </p>
+      </div>
+      <app-image-upload
+        [value]="photo()"
+        shape="wide"
+        [maxDimension]="1200"
+        (valueChange)="photo.set($event)"
+      />
+      <div class="flex flex-col gap-1.5">
+        <label for="bz-headline">Titular</label>
+        <input
+          pInputText
+          id="bz-headline"
+          name="headline"
+          class="w-full"
+          maxlength="120"
+          [ngModel]="headline()"
+          (ngModelChange)="headline.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="bz-desc">Descripción</label>
+        <textarea
+          pTextarea
+          id="bz-desc"
+          name="description"
+          rows="3"
+          maxlength="500"
+          class="w-full"
+          [ngModel]="description()"
+          (ngModelChange)="description.set($event)"
+        ></textarea>
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="bz-review">Enlace de reseñas de Google</label>
+        <input
+          pInputText
+          id="bz-review"
+          name="googleReviewUrl"
+          type="url"
+          class="w-full"
+          placeholder="https://g.page/r/…"
+          [ngModel]="googleReviewUrl()"
+          (ngModelChange)="googleReviewUrl.set($event)"
+        />
+        <p class="text-ink-300 text-xs">
+          Tras una reserva confirmada, pediremos al cliente una reseña con este enlace.
+        </p>
+      </div>
+      <div class="flex justify-end">
+        <p-button
+          type="submit"
+          label="Guardar"
+          [loading]="busy() === 'page'"
+          [disabled]="!changes.page.dirty()"
+        />
+      </div>
+    </form>
+
+    @if (isRestaurant()) {
+      <app-opening-hours-card class="lg:col-span-2" />
+      <app-table-zones-card class="lg:col-span-2" />
+    }
+
+    <!-- Recordatorios -->
+    <form class="sc-card flex flex-col gap-4 p-5 md:p-6 lg:col-span-2" (ngSubmit)="saveReminders()">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-ink-500 font-bold">Recordatorios automáticos</h2>
+          <p class="text-ink-300 text-sm">
+            Correo con botones de confirmar o cancelar, enviado antes de cada reserva.
+          </p>
+        </div>
+        <p-toggleswitch
+          inputId="bz-rem"
+          name="remindersEnabled"
+          [ngModel]="remindersEnabled()"
+          (ngModelChange)="remindersEnabled.set($event)"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5 sm:w-64">
+        <label for="bz-hours">Horas antes de la reserva</label>
+        <p-inputnumber
+          inputId="bz-hours"
+          name="reminderHoursBefore"
+          [ngModel]="reminderHoursBefore()"
+          (ngModelChange)="reminderHoursBefore.set($event)"
+          [min]="1"
+          [max]="168"
+          [showButtons]="true"
+          [disabled]="!remindersEnabled()"
+          styleClass="w-full"
+          [suffix]="' h'"
+        />
+      </div>
+      <div class="flex justify-end">
+        <p-button
+          type="submit"
+          label="Guardar"
+          [loading]="busy() === 'reminders'"
+          [disabled]="!changes.reminders.dirty()"
+        />
+      </div>
+    </form>
+
+    <!-- La cuenta del dueño: su correo de acceso y la baja del negocio -->
+    @if (auth.isOwner()) {
+      <app-account-email-card class="lg:col-span-2" />
+      <app-account-password-card class="lg:col-span-2" />
+    }
+
+    @if (auth.isOwner()) {
+      <section
+        class="sc-card flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between md:p-6 lg:col-span-2"
+      >
+        <div>
+          <h2 class="text-ink-500 font-bold">Eliminar mi negocio</h2>
+          <p class="text-ink-300 text-sm">
+            Borra tu página, tu agenda, tus clientes y tu cuenta. Te pediremos confirmarlo por
+            correo.
+          </p>
+        </div>
+        <p-button
+          label="Eliminar mi negocio"
+          severity="danger"
+          [outlined]="true"
+          (onClick)="deleting.set(true)"
+        />
+      </section>
+    }
+  </div>
+
+  <app-delete-account-dialog
+    [(visible)]="deleting"
+    header="Eliminar mi negocio"
+    [description]="
+      'Se borrarán para siempre ' +
+      business.name +
+      ', su página de reservas, su agenda, sus clientes, sus citas, sus servicios y tu cuenta. Te mandaremos un correo para confirmarlo.'
+    "
+    confirmLabel="Mandar el correo"
+    [requiresPassword]="hasPassword()"
+    [request]="requestDeletion"
+  />
+}

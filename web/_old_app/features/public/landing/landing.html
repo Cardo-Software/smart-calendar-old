@@ -1,0 +1,169 @@
+<!-- Una sola superficie continua: las secciones no cambian de color, se
+     levantan de ella. -->
+<div class="min-h-dvh pb-12">
+  <header class="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 md:px-8">
+    <div class="text-brand-navy-500 flex items-center gap-2">
+      <span
+        class="bg-primary neu-glow-primary flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-base text-white"
+      >
+        <i class="pi pi-calendar"></i>
+      </span>
+      <!-- En móvil el nombre lo lleva el propio héroe (SMART CALENDAR): aquí sólo
+           cabe el escudo sin empujar los accesos fuera de pantalla. -->
+      <span class="hidden font-semibold whitespace-nowrap sm:inline">Smart Calendar</span>
+    </div>
+
+    <div class="flex items-center gap-1">
+      <a routerLink="/login" class="text-brand-navy-400 rounded-full px-2 py-2 text-sm font-medium whitespace-nowrap sm:px-3">
+        Iniciar sesión
+      </a>
+      <a
+        routerLink="/registro"
+        class="bg-primary neu-glow-primary rounded-full px-3 py-2 text-sm font-semibold whitespace-nowrap text-white sm:px-4"
+      >
+        Crear cuenta
+      </a>
+    </div>
+  </header>
+
+  <main class="mx-auto flex max-w-5xl flex-col gap-6 px-4 md:px-8">
+    <section class="neu-card overflow-hidden rounded-3xl sm:rounded-[2rem] md:grid md:grid-cols-2">
+      <div class="surface-tint flex justify-center px-6 pt-8 md:px-8">
+        <div class="w-full max-w-[14rem] sm:max-w-[18rem]">
+          <app-barber-illustration />
+        </div>
+      </div>
+
+      <div
+        class="flex flex-col items-center gap-3 p-6 text-center sm:p-8 md:items-start md:justify-center md:p-10 md:text-left"
+      >
+        <h1
+          class="text-brand-navy-500 text-2xl font-extrabold tracking-[0.12em] sm:text-3xl sm:tracking-[0.18em] md:text-4xl"
+        >
+          SMART CALENDAR
+        </h1>
+        <p class="text-primary-500 text-base font-medium sm:text-lg">Reservas de barbería</p>
+        <p class="text-brand-navy-300 max-w-sm text-sm">
+          Elige barbero, servicio y horario en un minuto. Confirmar tu cita sólo toma crear una
+          cuenta gratis.
+        </p>
+        <p-button
+          label="Comenzar"
+          styleClass="mt-2 w-full px-10 sm:w-auto"
+          (onClick)="scrollToBooking()"
+        />
+      </div>
+    </section>
+
+    <section class="neu-card flex flex-col gap-4 rounded-3xl p-4 sm:rounded-[2rem] sm:p-5 md:p-8">
+      <div>
+        <h2 class="text-brand-navy-500 text-lg font-semibold">Nuestros barberos</h2>
+        <p class="text-brand-navy-300 text-sm">
+          Toca a tu barbero para elegirlo abajo, o usa el formulario directamente.
+        </p>
+      </div>
+
+      @if (loadingBarbers()) {
+        <app-skeleton-cards class="card-grid" [count]="8" />
+      } @else if (errorMessage(); as error) {
+        <div class="neu-pressed rounded-2xl p-6 text-center text-sm text-red-500">
+          {{ error }}
+        </div>
+      } @else if (barbers().length === 0) {
+        <div class="neu-pressed text-brand-navy-300 rounded-2xl p-6 text-center text-sm">
+          Aún no hay barberos disponibles.
+        </div>
+      } @else {
+        <div class="card-grid">
+          @for (barber of barbers(); track barber.id) {
+            <button
+              type="button"
+              class="flex cursor-pointer flex-col overflow-hidden rounded-2xl text-left"
+              [class.neu-pressed]="selectedBarberId() === barber.id"
+              [class.neu-panel]="selectedBarberId() !== barber.id"
+              [class.neu-interactive]="selectedBarberId() !== barber.id"
+              [attr.aria-pressed]="selectedBarberId() === barber.id"
+              (click)="selectBarber(barber.id)"
+            >
+              <div class="surface-tint aspect-[4/5] w-full">
+                @if (barber.photo) {
+                  <img [src]="barber.photo" alt="" class="h-full w-full object-cover" />
+                } @else {
+                  <div class="flex h-full w-full items-center justify-center">
+                    <span
+                      class="bg-primary text-primary-contrast flex h-14 w-14 items-center justify-center rounded-full text-xl font-semibold"
+                    >
+                      {{ initials(barber.name) }}
+                    </span>
+                  </div>
+                }
+              </div>
+
+              <div class="flex flex-col gap-1 p-3">
+                <p class="text-brand-navy-500 truncate text-sm font-semibold">{{ barber.name }}</p>
+                <p class="text-brand-navy-300 truncate text-xs">
+                  {{ barber.specialty || 'Barbero' }}
+                </p>
+
+                @if (!hasCheckedAvailability(barber.id)) {
+                  <p class="text-brand-navy-200 text-xs">Buscando horario…</p>
+                } @else if (nextAvailableLabel(barber.id); as label) {
+                  <p class="text-primary-600 flex items-start gap-1 text-xs font-medium">
+                    <i class="pi pi-clock mt-0.5"></i>
+                    <span>Próxima cita disponible:<br />{{ label }}</span>
+                  </p>
+                } @else {
+                  <p class="text-brand-navy-200 text-xs">Sin horario disponible</p>
+                }
+              </div>
+            </button>
+          }
+        </div>
+      }
+    </section>
+
+    <section
+      id="booking-section"
+      class="neu-card flex scroll-mt-6 flex-col gap-5 rounded-3xl p-4 sm:rounded-[2rem] sm:p-5 md:p-8"
+    >
+      <div>
+        <h2 class="text-brand-navy-500 text-lg font-semibold">Reserva tu cita</h2>
+        <p class="text-brand-navy-300 text-sm">
+          Elige tu horario. Te pediremos iniciar sesión sólo para confirmar.
+        </p>
+      </div>
+
+      <app-booking-form
+        [requireClientPicker]="false"
+        [preselectedBarberId]="selectedBarberId()"
+        (barberSelected)="selectedBarberId.set($event)"
+        (created)="onAppointmentCreated($event)"
+        (authRequired)="onAuthRequired($event)"
+      />
+    </section>
+  </main>
+</div>
+
+<p-dialog
+  header="Crea tu cuenta para confirmar"
+  [(visible)]="authRequiredDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '24rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <div class="flex flex-col gap-4">
+    <p class="text-brand-navy-500 text-sm">
+      Guardamos tu horario elegido. Inicia sesión o crea una cuenta gratis para confirmarlo.
+    </p>
+
+    <p-button label="Crear cuenta" routerLink="/registro" styleClass="w-full" />
+    <p-button
+      label="Ya tengo cuenta — iniciar sesión"
+      [text]="true"
+      routerLink="/login"
+      styleClass="w-full"
+    />
+  </div>
+</p-dialog>

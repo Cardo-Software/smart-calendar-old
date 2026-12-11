@@ -1,0 +1,99 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+// El componente es el hijo directo de la hoja que lo abre, así que ocupa el
+// sitio que la cabecera y el contenido de Ionic esperan encontrar: sin darle
+// la altura del modal, los dos se quedan en una franja de nada.
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.appointment-detail {
+  @include stack($spacing-md);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+
+    flex: 1;
+    min-height: 0;
+  }
+
+  // Los datos de la cita, como una lista agrupada de iOS: el nombre del dato
+  // a la izquierda, el valor a la derecha y una línea de un pelo entre filas.
+  &__list {
+    @include card;
+
+    padding: 0 $spacing-md;
+    margin: 0;
+  }
+
+  &__row {
+    @include row($spacing-md);
+    @include grouped-item;
+
+    justify-content: space-between;
+    min-height: $touch-target-min;
+    padding: $spacing-sm 0;
+  }
+
+  &__term {
+    color: $color-text-secondary;
+    font-size: $font-size-md;
+  }
+
+  &__value {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    text-align: right;
+  }
+
+  &__phone {
+    color: $color-action-primary;
+    text-decoration: none;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__field {
+    @include card;
+
+    padding: $spacing-2xs $spacing-sm;
+  }
+
+  &__select {
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+  }
+
+  &__actions {
+    @include stack($spacing-sm);
+  }
+
+  &__action {
+    --border-radius: #{$radius-md};
+
+    min-height: $touch-target-min;
+    font-weight: $font-weight-semibold;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}

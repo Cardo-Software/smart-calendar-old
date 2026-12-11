@@ -1,0 +1,78 @@
+@if (loading()) {
+  <div class="flex flex-col gap-6">
+    <div class="neu-card flex items-center gap-4 rounded-2xl p-4 md:p-6">
+      <span class="neu-skeleton h-14 w-14 shrink-0 rounded-full"></span>
+      <div class="flex min-w-0 flex-1 flex-col gap-2">
+        <span class="neu-skeleton h-4 w-48 max-w-full rounded-full"></span>
+        <span class="neu-skeleton h-3 w-32 max-w-full rounded-full"></span>
+      </div>
+    </div>
+
+    <section class="neu-card flex flex-col gap-4 rounded-2xl p-4 md:p-6">
+      <span class="neu-skeleton h-4 w-44 rounded-full"></span>
+      <app-skeleton-lines class="flex flex-col gap-2 [&>span]:h-9" [count]="5" />
+    </section>
+  </div>
+} @else if (client(); as client) {
+  <div class="flex flex-col gap-6">
+    <section class="neu-card flex items-center gap-4 rounded-2xl p-4 md:p-6">
+      <span
+        class="bg-primary-500 flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-lg font-semibold text-white"
+      >
+        {{ initials(client.name) }}
+      </span>
+      <div class="min-w-0">
+        <h1 class="text-brand-navy-500 truncate text-xl font-semibold">{{ client.name }}</h1>
+        <p class="text-brand-navy-300 truncate text-sm">{{ client.phone }}</p>
+      </div>
+    </section>
+
+    <section class="neu-card rounded-2xl p-4 md:p-6">
+      <h2 class="text-brand-navy-500 mb-4 flex items-center gap-2 text-base font-semibold">
+        <i class="pi pi-history text-primary-500"></i> Historial de citas
+      </h2>
+
+      <!-- Cinco columnas no caben en un teléfono: en vez de aplastarlas hasta
+           partir cada fecha en dos líneas, la tabla conserva su ancho mínimo y
+           se desplaza de lado. -->
+      <div class="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <p-table
+          [value]="client.history"
+          dataKey="id"
+          styleClass="p-datatable-sm min-w-[34rem]"
+        >
+          <ng-template #header>
+            <tr>
+              <th>Fecha</th>
+              <th>Hora</th>
+              <th>Barbero</th>
+              <th>Servicio</th>
+              <th>Estado</th>
+            </tr>
+          </ng-template>
+          <ng-template #body let-appointment>
+            <tr>
+              <td>{{ appointment.date }}</td>
+              <td>{{ appointment.startTime }} - {{ appointment.endTime }}</td>
+              <td>{{ appointment.barber.name }}</td>
+              <td>{{ appointment.service.name }}</td>
+              <td>
+                <p-tag
+                  [value]="appointmentStatusLabel(appointment.status)"
+                  [severity]="appointmentStatusSeverity(appointment.status)"
+                />
+              </td>
+            </tr>
+          </ng-template>
+          <ng-template #emptymessage>
+            <tr>
+              <td colspan="5" class="text-brand-navy-300 text-center">
+                Este cliente aún no tiene citas.
+              </td>
+            </tr>
+          </ng-template>
+        </p-table>
+      </div>
+    </section>
+  </div>
+}

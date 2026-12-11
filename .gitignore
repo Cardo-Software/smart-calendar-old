@@ -1,0 +1,27 @@
+# Imágenes sueltas en la raíz: fotos de prueba que se arrastran al probar el
+# portafolio. Va anclado con "/" para que sólo tape la raíz — los assets de
+# web/ y mobile/ se siguen versionando.
+/*.jpg
+/*.jpeg
+/*.png
+/*.webp
+/*.gif
+
+# Proxies locales para ver la app contra la API remota. Son de cada máquina:
+# se usan con `ng serve --proxy-config proxy.prod.conf.json` y no se suben.
+proxy.prod.conf.json
+
+# Salida de un `git show` guardada por accidente en la raíz.
+/how b0d86ba
+
+smart-calendar-old/
+
+node_modules/
+
+.env*
+
+.angular/
+
+dist/
+
+www/

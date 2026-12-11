@@ -1,0 +1,324 @@
+// Tokens de diseño — única fuente de valores para color, espacio, tipografía,
+// radios, z-index y duraciones. Nada de literales fuera de este archivo.
+//
+// El material: el de iOS, limpio. Fondo gris agrupado, tarjetas blancas y
+// planas encima —el canto lo dibuja el contraste, sin sombra—, títulos
+// grandes en negrita y el color del giro reservado para lo que se toca: el
+// botón principal, lo elegido, los enlaces. Nada de degradados: un color
+// plano dice lo mismo con menos ruido.
+//
+// Son variables SCSS: se compilan y desaparecen. Las de color son la
+// excepción que confirma la regla: apuntan a CSS variables porque cambian en
+// tiempo de ejecución, con el giro del negocio (`--brand-*`, de
+// _verticals.scss) y con el modo claro u oscuro (`--scheme-*`, de
+// _schemes.scss). Aquí sólo se les pone nombre.
+
+// --- Marca ------------------------------------------------------------------
+// El color del giro —azul de marca si no hay negocio— y la tinta azul marino.
+// No se usan directamente en los componentes: siempre a través de los tokens
+// semánticos de más abajo.
+$brand-50: var(--brand-50);
+$brand-500: var(--brand-500);
+
+// El color del giro por canales, para teñir con alfa:
+// `rgb(#{$brand-rgb} / 10%)`.
+$brand-rgb: var(--brand-rgb);
+
+$brand-navy-100: #d0d4db;
+$brand-navy-200: #a1a9b7;
+$brand-navy-300: #727e93;
+$brand-navy-400: #43536f;
+$brand-navy-500: #14284b;
+
+// --- Color semántico --------------------------------------------------------
+// La tinta sigue la jerarquía de iOS: la más fuerte para lo que se lee, gris
+// para lo que acompaña y gris tenue para lo que sólo está de fondo.
+//
+// El tenue no llega al 4.5:1 de un texto en ninguno de los dos modos: es para
+// un chevrón, un icono de adorno, el placeholder o lo deshabilitado. Una frase
+// que haya que leer, por secundaria que sea, va en `$color-text-secondary`.
+$color-text-primary: var(--scheme-text-primary);
+$color-text-secondary: var(--scheme-text-secondary);
+$color-text-muted: var(--scheme-text-muted);
+// Sobre el color del giro el texto es blanco en los dos modos.
+$color-text-on-action: #ffffff;
+
+// Dos superficies: el gris agrupado de iOS en el fondo y el blanco de las
+// tarjetas encima —en oscuro, negro y casi negro—. Son neutras a propósito:
+// el color del giro se queda para lo que se toca.
+$color-surface: var(--scheme-surface);
+$color-surface-card: var(--scheme-surface-card);
+
+// Vidrio: la tarjeta translúcida de las barras que flotan sobre el contenido.
+// No tapa del todo, porque lo que se desliza por debajo tiene que notarse
+// desenfocado —es lo que hace que una barra de iOS parezca un cristal y no
+// una tapa—.
+$color-glass: var(--scheme-glass);
+
+// El desenfoque del sistema. La saturación es la mitad del truco: sin ella el
+// color que asoma se apaga y el cristal parece humo gris.
+$blur-glass: saturate(180%) blur(20px);
+
+// Línea de un pelo entre filas de una misma tarjeta.
+$color-separator: var(--scheme-separator);
+
+// Relleno de los campos y de los controles apagados: translúcido, para que se
+// adapte a lo que tenga debajo.
+$color-fill: var(--scheme-fill);
+
+// La píldora que marca lo elegido en un segmento de Ionic (`--indicator-color`).
+$color-indicator: var(--scheme-indicator);
+
+// El brillo que recorre un hueco mientras carga.
+$color-shimmer: var(--scheme-shimmer);
+
+// Lo que va al revés que la app —oscuro en el modo claro, claro en el
+// oscuro—: la barra de la vista de cliente. Es del panel, no de la app del
+// cliente que enseña debajo, y no se puede confundir con ella. Sin el color
+// del giro por lo mismo: esa barra no es del negocio. El `-rgb` es para su
+// tinta a medias: `rgb(#{$color-on-inverse-rgb} / 70%)`.
+$color-surface-inverse: var(--scheme-inverse-surface);
+$color-on-inverse-rgb: var(--scheme-on-inverse-rgb);
+$color-text-on-inverse: rgb(#{$color-on-inverse-rgb});
+
+// El color del giro casi blanco: fondo de los huecos de imagen, de los
+// avatares sin foto y de los cuadritos que llevan un icono dentro de una
+// lista.
+$color-surface-tint: var(--brand-surface-tint);
+
+$color-action-primary: $brand-500;
+$color-action-primary-tint: $brand-50;
+
+// --- Sombra -------------------------------------------------------------
+// Una sola, y sólo para lo que flota sobre el contenido —la barra de
+// pestañas—. Las tarjetas son planas: sobre el gris agrupado, el blanco ya
+// las despega.
+$shadow-float: var(--scheme-shadow-float);
+
+// Los tres estados comparten el criterio del backend: PENDING es aviso,
+// CONFIRMED es éxito, CANCELLED es peligro. El tono de cada uno cambia con el
+// modo para seguir leyéndose como texto (ver _schemes.scss). Los `-rgb` son
+// para el fondo suave de una etiqueta: `rgb(#{$color-success-rgb} / 12%)`.
+$color-success: var(--scheme-success);
+$color-success-rgb: var(--scheme-success-rgb);
+$color-warning: var(--scheme-warning);
+$color-warning-rgb: var(--scheme-warning-rgb);
+$color-danger: var(--scheme-danger);
+$color-danger-rgb: var(--scheme-danger-rgb);
+
+// --- Espaciado --------------------------------------------------------------
+$spacing-2xs: 2px;
+$spacing-xs: 4px;
+$spacing-sm: 8px;
+$spacing-md: 16px;
+$spacing-lg: 24px;
+$spacing-xl: 32px;
+$spacing-2xl: 40px;
+
+// --- Radios -----------------------------------------------------------------
+// Los de iOS: 8 para una pieza pequeña, 12 para un control —un botón, un
+// campo—, 14 para una tarjeta o un grupo de filas y 20 para lo que sube desde
+// abajo, una hoja.
+$radius-sm: 8px;
+$radius-md: 12px;
+$radius-lg: 14px;
+$radius-xl: 20px;
+$radius-full: 999px;
+
+// --- Tipografía -------------------------------------------------------------
+// La del sistema. En un iPhone es San Francisco; en Android cae en Roboto,
+// que es la nativa de ahí: en los dos casos el texto se lee como parte del
+// teléfono y no como una fuente traída de fuera.
+$font-family-base:
+  -apple-system, blinkmacsystemfont, 'SF Pro Text', 'Segoe UI', roboto,
+  sans-serif;
+
+$font-size-xs: 12px;
+$font-size-sm: 14px;
+$font-size-md: 16px;
+$font-size-lg: 20px;
+$font-size-xl: 24px;
+// El título grande de iOS: el que encabeza una pantalla antes de desplazarla.
+$font-size-2xl: 34px;
+
+$line-height-sm: 1.2;
+$line-height-md: 1.5;
+$line-height-lg: 1.7;
+
+$font-weight-regular: 400;
+$font-weight-medium: 500;
+// El de iOS para un titular, una fila que se toca o un botón: sin llegar a
+// la negrita de un título.
+$font-weight-semibold: 600;
+$font-weight-bold: 700;
+
+// Un título grande con el espaciado de la fuente queda suelto: San Francisco
+// lo aprieta a ese tamaño, y aquí se hace a mano.
+$letter-spacing-title: -0.02em;
+
+// --- Puntos de ruptura ------------------------------------------------------
+$bp-sm: 576px;
+$bp-md: 768px;
+$bp-lg: 992px;
+$bp-xl: 1200px;
+
+// El teléfono más estrecho que se soporta (un iPhone SE de primera
+// generación): todo tiene que caber ahí sin desbordar a lo ancho.
+$bp-narrow: 360px;
+
+// Y el más ancho que tiene sentido: esto es una app de teléfono, así que en
+// una tablet o en el navegador no se estira —una tarjeta de 1200px de ancho
+// no se lee—, se queda en una columna de este ancho y el resto es fondo.
+$width-page-max: 560px;
+
+// --- Capas ------------------------------------------------------------------
+$z-base: 1;
+$z-dropdown: 100;
+$z-sticky: 200;
+$z-overlay: 500;
+$z-modal: 1000;
+$z-toast: 1100;
+
+// --- Movimiento -------------------------------------------------------------
+$duration-fast: 120ms;
+$duration-normal: 200ms;
+$duration-slow: 320ms;
+// Lo que llega frena al final; lo que se va acelera, y dura menos para que
+// quitar algo no haga esperar.
+$easing-enter: cubic-bezier(0.2, 0, 0, 1);
+$easing-exit: cubic-bezier(0.4, 0, 1, 1);
+// La separación entre fila y fila cuando una lista entra escalonada.
+$stagger-step: 40ms;
+
+// --- Barras --------------------------------------------------------------
+// La cabecera de iOS mide 44. Es un token y no un literal porque el contenido
+// que pasa por debajo del vidrio tiene que apartarse exactamente esa medida:
+// si la barra cambia de alto, las dos cosas cambian juntas.
+$height-header: 44px;
+
+// La barra de pestañas es una píldora que flota sobre el fondo, y dentro de
+// ella cada pestaña es otra píldora más pequeña. Las dos medidas van juntas:
+// el botón tiene que caber con holgura dentro de la barra, así que se tocan a
+// la vez o dejan de encajar.
+$height-tab-bar: 60px;
+$height-tab-button: 48px;
+
+// --- Táctil -----------------------------------------------------------------
+// Mínimo de área tocable que exige la guía de estilo.
+$touch-target-min: 44px;
+// El ancho más estrecho de una hora en la rejilla de horas libres; lo comparten
+// la rejilla y el esqueleto que ocupa su sitio mientras carga.
+$width-slot-min: 84px;
+
+// --- Plano del restaurante -------------------------------------------------
+// Los materiales del dibujo del salón visto desde arriba: duela, madera,
+// tapiz, acero, barro, hojas. Son los mismos de la web, para que el dueño vea
+// en el teléfono lo que armó en la computadora.
+//
+// Son la excepción a los colores que cambian con el modo: el plano es una
+// ilustración, como una foto, y en oscuro se ve igual. Sólo los usa
+// `floor-plan-canvas`; lo que se toca (libre, elegida) sigue siendo del color
+// del giro.
+$plan-materials: (
+  'room': #e8d2ae,
+  'room-edge': #5b4a3a,
+  'grid': rgb(90 60 30 / 12%),
+  'shadow': #2b1a0e,
+  'plank': #e8d2af,
+  'plank-2': #e4cba6,
+  'plank-3': #e6cfab,
+  'plank-4': #e5cda8,
+  'plank-5': #e3c9a3,
+  'plank-6': #e5cca7,
+  'plank-7': #e6cea9,
+  'plank-grain': rgb(176 138 96 / 20%),
+  'plank-seam': rgb(194 161 121 / 55%),
+  'wood-top-1': #e9c79b,
+  'wood-top-2': #cf9d68,
+  'wood-top-3': #a5703d,
+  'wood-top-edge': #6f4422,
+  'wood-grain': rgb(91 52 19 / 20%),
+  'wood-dark-1': #8a5530,
+  'wood-dark-2': #633a1b,
+  'wood-dark-3': #4a2a12,
+  'wood-dark-edge': #2b1a0e,
+  'wood-grain-light': rgb(255 217 168 / 20%),
+  'chair-wood-1': #7a4e2c,
+  'chair-wood-2': #432812,
+  'cushion-1': #7f9a86,
+  'cushion-2': #4f6b57,
+  'cushion-edge': #5c3b22,
+  'steel-1': #f8fafc,
+  'steel-2': #cbd5e1,
+  'steel-3': #e2e8f0,
+  'steel-4': #b6c2d1,
+  'steel-edge': #94a3b8,
+  'basin-1': #8795a8,
+  'basin-2': #dbe3ec,
+  'stove-1': #374151,
+  'stove-2': #0f172a,
+  'glass-1': #e0f2fe,
+  'glass-2': #bae6fd,
+  'glass-3': #dbeefe,
+  'porcelain-1': #ffffff,
+  'porcelain-2': #dde4ec,
+  'terracotta-1': #e98552,
+  'terracotta-2': #a8431b,
+  'terracotta-edge': #7c2d12,
+  'leaf-1': #6ee7a0,
+  'leaf-2': #16a34a,
+  'leaf-edge': #166534,
+  'leaf-dark-1': #34c26b,
+  'leaf-dark-2': #166534,
+  'leaf-dark-edge': #14532d,
+  'vein': rgb(187 247 208 / 55%),
+  'wall-1': #64748b,
+  'wall-2': #475569,
+  'wall-3': #334155,
+  'wall-edge': #1e293b,
+  'hatch': rgb(255 255 255 / 14%),
+  'stone-1': #f5f5f4,
+  'stone-2': #d6d3d1,
+  'stone-edge': #a8a29e,
+  'tile-light': #f8fafc,
+  'tile-dark': #e2e8f0,
+  'tile-joint': #cbd5e1,
+  'small-tile': #effcfe,
+  'small-tile-joint': #9fd3e0,
+  'window-edge': #64748b,
+  'kitchen-edge': #64748b,
+  'restroom-edge': #4fa3b8,
+  'label-edge': #94a3b8,
+  'text': #334155,
+  'text-halo': rgb(255 255 255 / 92%),
+  'text-on-dark': #fde68a,
+  'text-on-dark-halo': rgb(0 0 0 / 45%),
+  'door-arc': #a16207,
+  'door-leaf-edge': #3f2613,
+  'glass-frame': #94a3b8,
+  'mullion': #475569,
+  'glass-shine': rgb(255 255 255 / 85%),
+  'bar-lip': rgb(255 228 196 / 50%),
+  'bar-rail': #c0a062,
+  'bar-rail-edge': #7c6232,
+  'glassware': rgb(186 230 253 / 85%),
+  'glassware-edge': #f0f9ff,
+  'glass-dot': rgb(255 255 255 / 90%),
+  'burner': #9ca3af,
+  'burner-cap': #4b5563,
+  'drain': #64748b,
+  'faucet': #e2e8f0,
+  'faucet-edge': #64748b,
+  'water': #bae6fd,
+  'water-edge': #7dd3fc,
+  'soil': #4a3220,
+  'plate-edge': #cbd5e1,
+  'rim': #e2e8f0,
+  'cutlery': #94a3b8,
+  'table-glass': rgb(224 242 254 / 90%),
+  'table-glass-edge': #7dd3fc,
+  'pill': rgb(255 255 255 / 90%),
+  'pill-edge': rgb(59 36 20 / 18%),
+  'name': #3b2414,
+  'capacity': #6b4423,
+);

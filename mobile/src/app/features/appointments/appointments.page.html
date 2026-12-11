@@ -1,0 +1,288 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>Mis citas</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        class="page-header__action"
+        aria-label="Agendar cita"
+        (click)="goToBooking()"
+      >
+        <ion-icon slot="icon-only" name="add-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="appointments-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        Mis citas
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="appointments-page">
+    <ion-segment
+      class="appointments-filter"
+      [value]="scope()"
+      (ionChange)="changeScope($event)"
+    >
+      <ion-segment-button class="appointments-filter__option" value="upcoming">
+        Próximas
+      </ion-segment-button>
+      <ion-segment-button class="appointments-filter__option" value="past">
+        Pasadas
+      </ion-segment-button>
+      <ion-segment-button class="appointments-filter__option" value="all">
+        Todas
+      </ion-segment-button>
+    </ion-segment>
+
+    @if (isLoading()) {
+      <app-skeleton [count]="4" variant="row" />
+    } @else if (appointments().length === 0) {
+      <app-empty-state
+        icon="calendar-outline"
+        [heading]="emptyState().heading"
+        [message]="emptyState().message"
+      >
+        <ion-button
+          class="appointments-page__empty-action"
+          expand="block"
+          (click)="goToBooking()"
+        >
+          Agendar cita
+        </ion-button>
+      </app-empty-state>
+    } @else {
+      <ul class="appointments-list">
+        @for (appointment of appointments(); track appointment.id) {
+          <li class="appointments-list__item">
+            <app-appointment-card
+              [appointment]="appointment"
+              [readableDate]="readableDate(appointment)"
+              [canReview]="canReview(appointment)"
+              (opened)="openDetail($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+
+    @if (errorMessage(); as message) {
+      <ion-note class="appointments-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+  </div>
+
+  <!-- A dos tercios, como la hoja de una mesa: la lista asoma detrás. -->
+  <ion-modal
+    class="appointment-detail"
+    [isOpen]="selected() !== null"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="[0, 0.7, 1]"
+    [expandToScroll]="false"
+    (didDismiss)="closeDetail()"
+  >
+    <ng-template>
+      @if (selected(); as appointment) {
+        <ion-header class="page-header">
+          <ion-toolbar class="page-header__toolbar">
+            <ion-buttons slot="start">
+              <ion-button class="page-header__action" (click)="closeDetail()">
+                Cerrar
+              </ion-button>
+            </ion-buttons>
+            <ion-title>
+              {{ isRescheduling() ? 'Reagendar cita' : 'Detalle de la cita' }}
+            </ion-title>
+          </ion-toolbar>
+        </ion-header>
+
+        <ion-content class="appointment-detail__content">
+          <div class="appointment-detail__body">
+            @if (isRescheduling()) {
+              <ion-datetime
+                class="page-calendar appointment-detail__calendar"
+                presentation="date"
+                locale="es-ES"
+                [firstDayOfWeek]="1"
+                [min]="today"
+                [value]="rescheduleDate()"
+                (ionChange)="changeRescheduleDate($event)"
+              />
+
+              <app-slot-picker
+                [slots]="slots()"
+                [isLoading]="isLoadingSlots()"
+                (selected)="chooseSlot($event)"
+              />
+            } @else {
+              <app-status-tag [status]="appointment.status" />
+
+              <dl class="appointment-detail__list">
+                <div class="appointment-detail__row">
+                  <dt class="appointment-detail__term">
+                    <span class="appointment-detail__icon">
+                      <ion-icon name="calendar-outline" aria-hidden="true" />
+                    </span>
+                    <span class="appointment-detail__label">Fecha</span>
+                  </dt>
+                  <dd class="appointment-detail__value">
+                    {{ selectedReadableDate() }}
+                  </dd>
+                </div>
+                <div class="appointment-detail__row">
+                  <dt class="appointment-detail__term">
+                    <span class="appointment-detail__icon">
+                      <ion-icon name="time-outline" aria-hidden="true" />
+                    </span>
+                    <span class="appointment-detail__label">Hora</span>
+                  </dt>
+                  <dd class="appointment-detail__value">
+                    {{ appointment.startTime }} – {{ appointment.endTime }}
+                  </dd>
+                </div>
+                <div class="appointment-detail__row">
+                  <dt class="appointment-detail__term">
+                    <span class="appointment-detail__icon">
+                      <ion-icon [name]="vertical().icon" aria-hidden="true" />
+                    </span>
+                    <span class="appointment-detail__label">
+                      {{ vertical().resourceOne }}
+                    </span>
+                  </dt>
+                  <dd class="appointment-detail__value">
+                    {{ appointment.resource.name }}
+                  </dd>
+                </div>
+                <div class="appointment-detail__row">
+                  <dt class="appointment-detail__term">
+                    <span class="appointment-detail__icon">
+                      <ion-icon name="pricetag-outline" aria-hidden="true" />
+                    </span>
+                    <span class="appointment-detail__label">Servicio</span>
+                  </dt>
+                  <dd class="appointment-detail__value">
+                    {{ appointment.service.name }}
+                  </dd>
+                </div>
+                <!-- El costo de la cita es el de cuando se reservó, no el
+                     que tenga hoy el servicio. -->
+                @if (appointment.service.price !== null) {
+                  <div class="appointment-detail__row">
+                    <dt class="appointment-detail__term">
+                      <span class="appointment-detail__icon">
+                        <ion-icon name="cash-outline" aria-hidden="true" />
+                      </span>
+                      <span class="appointment-detail__label">Costo</span>
+                    </dt>
+                    <dd class="appointment-detail__value">
+                      {{ formatPrice(appointment.service.price) }}
+                    </dd>
+                  </div>
+                }
+              </dl>
+
+              @if (canReview(appointment) || givenStars() > 0) {
+                <section class="appointment-review">
+                  @if (givenStars() > 0) {
+                    <p class="appointment-review__thanks">
+                      ¡Gracias por tu opinión!
+                    </p>
+                  } @else {
+                    <p class="appointment-review__question">
+                      ¿Cómo estuvo tu corte?
+                    </p>
+                    <div class="appointment-review__stars">
+                      @for (star of [1, 2, 3, 4, 5]; track star) {
+                        <button
+                          class="appointment-review__star"
+                          type="button"
+                          [attr.aria-label]="
+                            'Calificar con ' + star + ' estrellas'
+                          "
+                          (click)="rate(appointment, star)"
+                        >
+                          <ion-icon name="star-outline" aria-hidden="true" />
+                        </button>
+                      }
+                    </div>
+                  }
+                </section>
+              }
+
+              @if (appointment.status !== 'CANCELLED') {
+                <div class="appointment-detail__actions">
+                  @if (appointment.status === 'PENDING') {
+                    <ion-button
+                      class="appointment-detail__action"
+                      expand="block"
+                      color="success"
+                      [disabled]="isWorking()"
+                      (click)="confirm(appointment)"
+                    >
+                      <ion-icon slot="start" name="checkmark-outline" />
+                      Confirmar cita
+                    </ion-button>
+                  }
+
+                  <ion-button
+                    class="appointment-detail__action"
+                    expand="block"
+                    fill="outline"
+                    [disabled]="isWorking()"
+                    (click)="startReschedule()"
+                  >
+                    <ion-icon slot="start" name="calendar-outline" />
+                    Reagendar
+                  </ion-button>
+
+                  <ion-button
+                    class="appointment-detail__action"
+                    expand="block"
+                    fill="clear"
+                    color="danger"
+                    [disabled]="isWorking()"
+                    (click)="cancel(appointment)"
+                  >
+                    <ion-icon slot="start" name="close-outline" />
+                    Cancelar cita
+                  </ion-button>
+                </div>
+              }
+            }
+
+            @if (errorMessage(); as message) {
+              <ion-note
+                class="appointment-detail__error"
+                role="alert"
+                color="danger"
+              >
+                {{ message }}
+              </ion-note>
+            }
+          </div>
+        </ion-content>
+      }
+    </ng-template>
+  </ion-modal>
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2600"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+
+  <ion-alert
+    [isOpen]="isThanking()"
+    header="¡Gracias por confirmar!"
+    [message]="thanksMessage()"
+    [buttons]="thanksButtons"
+    (didDismiss)="isThanking.set(false)"
+  />
+</ion-content>

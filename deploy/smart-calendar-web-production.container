@@ -1,0 +1,27 @@
+# Quadlet rootless de la web (production). Copiar a ~/.config/containers/systemd/
+# (ver README.md). Sin env file: el origen de la API va compilado en la imagen
+# (el tag :production se construye para smart-calendar-api.delta-labs.tech).
+#
+# Escucha sólo en 127.0.0.1:3311; Cloudflare Tunnel la publica en
+# smart-calendar.delta-labs.tech.
+[Unit]
+Description=Smart Calendar Web (production)
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+Image=registry.digitalocean.com/container-registry-cluster/smart-calendar-web:production
+ContainerName=smart-calendar-web-production
+AutoUpdate=registry
+# nginx sirve la SPA en el 80 dentro del contenedor.
+PublishPort=127.0.0.1:3311:80
+HealthCmd=wget -q --spider http://127.0.0.1/ || exit 1
+HealthInterval=30s
+HealthOnFailure=kill
+
+[Service]
+Restart=always
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,120 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.portfolio-page {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+}
+
+.portfolio-profile {
+  @include stack($spacing-xs);
+
+  align-items: center;
+  padding: $spacing-lg;
+  text-align: center;
+
+  @include card;
+
+  // Cuadrado redondeado y no círculo: es el recorte que usa este material
+  // para un retrato, y deja el encuadre de la cara entero.
+  &__photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    border-radius: $radius-lg;
+    object-fit: cover;
+
+    &--empty {
+      background: $color-surface-tint;
+      color: $color-action-primary;
+      font-size: $font-size-xl;
+      font-weight: $font-weight-bold;
+    }
+  }
+
+  &__name {
+    margin: $spacing-sm 0 0;
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    letter-spacing: $letter-spacing-title;
+  }
+
+  &__specialty {
+    @include row($spacing-xs);
+
+    justify-content: center;
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__cta {
+    @include cta;
+
+    align-self: stretch;
+    margin-top: $spacing-md;
+  }
+}
+
+.portfolio-work {
+  @include stack($spacing-md);
+
+  &__title {
+    @include section-label;
+  }
+
+  &__empty {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__list {
+    @include stack($spacing-md);
+
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+}
+
+.portfolio-item {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm;
+  padding: $spacing-sm;
+
+  @include card;
+
+  &__side {
+    @include stack($spacing-xs);
+
+    margin: 0;
+  }
+
+  &__photo {
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: $radius-sm;
+    background: $color-surface-tint;
+    object-fit: cover;
+  }
+
+  &__caption {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+    text-align: center;
+  }
+}

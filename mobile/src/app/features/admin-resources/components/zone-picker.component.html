@@ -1,0 +1,58 @@
+<div class="zone-picker">
+  <ul class="zone-picker__chips">
+    <li>
+      <button
+        class="zone-picker__chip"
+        type="button"
+        [class.zone-picker__chip--on]="zoneId() === null"
+        [attr.aria-pressed]="zoneId() === null"
+        [disabled]="disabled()"
+        (click)="pick(null)"
+      >
+        Sin zona
+      </button>
+    </li>
+    @for (zone of zones(); track zone.id) {
+      <li>
+        <button
+          class="zone-picker__chip"
+          type="button"
+          [class.zone-picker__chip--on]="zoneId() === zone.id"
+          [attr.aria-pressed]="zoneId() === zone.id"
+          [disabled]="disabled()"
+          (click)="pick(zone.id)"
+        >
+          {{ zone.name }}
+        </button>
+      </li>
+    }
+    @if (!disabled()) {
+      <li>
+        <button
+          class="zone-picker__chip zone-picker__chip--new"
+          type="button"
+          [disabled]="isCreating()"
+          (click)="isAlertOpen.set(true)"
+        >
+          <ion-icon name="add-outline" aria-hidden="true" />
+          Nueva zona
+        </button>
+      </li>
+    }
+  </ul>
+
+  @if (errorMessage(); as message) {
+    <ion-note class="zone-picker__error" role="alert" color="danger">
+      {{ message }}
+    </ion-note>
+  }
+
+  <ion-alert
+    [isOpen]="isAlertOpen()"
+    header="Nueva zona"
+    message="Agrupa mesas: terraza, primer piso… Sigue el horario del restaurante hasta que le pongas uno en Negocio › Horario."
+    [inputs]="alertInputs"
+    [buttons]="alertButtons"
+    (didDismiss)="isAlertOpen.set(false)"
+  />
+</div>

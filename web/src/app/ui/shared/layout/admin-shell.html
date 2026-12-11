@@ -1,0 +1,118 @@
+<!-- Lo mismo en la sidebar de escritorio y en el cajón del teléfono. -->
+<ng-template #businessCard>
+  @if (auth.business(); as business) {
+    <a
+      [routerLink]="['/n', business.slug]"
+      target="_blank"
+      title="Abrir mi página pública"
+      class="border-line hover:bg-canvas mx-3 mb-4 flex items-center gap-3 rounded-xl border px-3 py-2.5 no-underline transition-colors"
+    >
+      <span
+        class="bg-primary-50 text-primary-600 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-sm"
+      >
+        <i [class]="auth.vertical()?.icon ?? 'pi pi-briefcase'"></i>
+      </span>
+      <span class="min-w-0 flex-1">
+        <span class="text-ink-500 block truncate text-sm font-semibold">{{ business.name }}</span>
+        <span class="text-ink-300 block truncate text-xs">/n/{{ business.slug }}</span>
+      </span>
+      <i class="pi pi-external-link text-ink-200 text-xs" aria-hidden="true"></i>
+    </a>
+  }
+</ng-template>
+
+<ng-template #navLinks>
+  <nav class="flex flex-1 flex-col gap-0.5 overflow-y-auto px-3" aria-label="Panel">
+    @for (item of items(); track item.path) {
+      <a
+        [routerLink]="item.path"
+        routerLinkActive="bg-primary-50 !text-primary-700 [&_i]:!text-primary-600"
+        class="text-ink-400 hover:bg-canvas hover:text-ink-500 flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold whitespace-nowrap no-underline transition-colors"
+      >
+        <i [class]="item.icon + ' text-ink-300 w-4 text-center'"></i>
+        {{ item.label }}
+      </a>
+    }
+  </nav>
+</ng-template>
+
+<ng-template #account>
+  <div class="border-line flex items-center gap-3 border-t px-4 py-4">
+    <app-avatar [name]="auth.user()?.name ?? '?'" size="sm" tone="ink" />
+    <div class="min-w-0 flex-1">
+      <p class="text-ink-500 truncate text-sm font-semibold">{{ auth.user()?.name }}</p>
+      <p class="text-ink-300 truncate text-xs">{{ roleLabels[auth.user()?.role ?? ''] }}</p>
+    </div>
+    <button
+      type="button"
+      class="text-ink-300 hover:bg-canvas hover:text-ink-500 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-full border-none bg-transparent transition-colors"
+      (click)="logout()"
+      aria-label="Cerrar sesión"
+      title="Cerrar sesión"
+    >
+      <i class="pi pi-sign-out"></i>
+    </button>
+  </div>
+</ng-template>
+
+<div class="flex min-h-dvh">
+  <!-- Sidebar de escritorio -->
+  <aside class="sc-sidebar sticky top-0 hidden h-dvh w-60 shrink-0 flex-col md:flex lg:w-64">
+    <div class="px-5 pt-5 pb-4">
+      <app-brand-logo link="/admin" />
+    </div>
+    <ng-container [ngTemplateOutlet]="businessCard" />
+    <ng-container [ngTemplateOutlet]="navLinks" />
+    <ng-container [ngTemplateOutlet]="account" />
+  </aside>
+
+  <div class="flex min-w-0 flex-1 flex-col">
+    <!-- Barra superior: reloj en escritorio; menú en móvil. -->
+    <header
+      class="bg-canvas/85 sticky top-0 z-10 flex items-center justify-between gap-3 px-4 py-3 backdrop-blur md:px-8"
+    >
+      <div class="flex min-w-0 items-center gap-2 md:hidden">
+        <app-brand-logo link="/admin" [compact]="true" />
+        <span class="text-ink-500 truncate text-sm font-semibold">{{ auth.business()?.name }}</span>
+      </div>
+
+      <p class="text-ink-300 hidden text-sm font-medium first-letter:uppercase md:block">
+        <i class="pi pi-clock mr-1.5 text-xs"></i>{{ clock() }}
+      </p>
+
+      <button
+        type="button"
+        class="border-line text-ink-400 flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded-xl border bg-white md:hidden"
+        [attr.aria-expanded]="mobileMenuOpen()"
+        aria-label="Abrir menú"
+        (click)="mobileMenuOpen.set(true)"
+      >
+        <i class="pi pi-bars"></i>
+      </button>
+    </header>
+
+    <!--
+      Cajón del teléfono. Flota sobre la pantalla, así que se ve aunque la
+      página esté desplazada; se cierra al navegar, con Escape o tocando fuera.
+    -->
+    <p-drawer
+      [visible]="mobileMenuOpen()"
+      (visibleChange)="mobileMenuOpen.set($event)"
+      position="right"
+      [blockScroll]="true"
+      header="Menú"
+      styleClass="sc-drawer"
+      [style]="{ width: '18rem', maxWidth: '85vw' }"
+    >
+      <div class="flex flex-1 flex-col pt-1">
+        <ng-container [ngTemplateOutlet]="businessCard" />
+        <ng-container [ngTemplateOutlet]="navLinks" />
+        <ng-container [ngTemplateOutlet]="account" />
+      </div>
+    </p-drawer>
+
+    <main class="mx-auto w-full max-w-6xl flex-1 px-4 pt-2 pb-8 md:px-8 md:pb-10">
+      <router-outlet />
+    </main>
+  </div>
+</div>

@@ -1,0 +1,278 @@
+<div class="flex flex-col gap-6">
+  <!-- Barbero: ficha fija cuando ya viene elegido de fuera, fila de avatares
+       cuando toca escogerlo aquí. -->
+  @if (lockedBarberId() && selectedBarber(); as barber) {
+    <div class="flex items-center gap-3">
+      <span class="h-12 w-12 shrink-0 overflow-hidden rounded-full">
+        @if (barber.photo) {
+          <img [src]="barber.photo" alt="" class="h-full w-full object-cover" />
+        } @else {
+          <span
+            class="surface-tint text-brand-navy-500 flex h-full w-full items-center justify-center text-sm font-semibold"
+          >
+            {{ initials(barber.name) }}
+          </span>
+        }
+      </span>
+      <div class="min-w-0">
+        <p class="text-brand-navy-500 truncate font-semibold">{{ barber.name }}</p>
+        <p class="text-brand-navy-300 truncate text-xs">{{ barber.specialty || 'Barbero' }}</p>
+      </div>
+    </div>
+  } @else {
+    <section class="flex flex-col gap-3">
+      <p class="text-brand-navy-300 border-brand-navy-100 w-fit border-b pb-1 text-xs font-medium">
+        Barbero
+      </p>
+
+      <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        @for (barber of barbers(); track barber.id) {
+          <button
+            type="button"
+            class="flex shrink-0 cursor-pointer items-center gap-2 rounded-full border-none py-1.5 pr-4 pl-1.5 text-sm font-medium transition-shadow"
+            [class.bg-primary]="selectedBarberId() === barber.id"
+            [class.neu-glow-primary]="selectedBarberId() === barber.id"
+            [class.text-white]="selectedBarberId() === barber.id"
+            [class.neu-raised]="selectedBarberId() !== barber.id"
+            [class.text-brand-navy-400]="selectedBarberId() !== barber.id"
+            [attr.aria-pressed]="selectedBarberId() === barber.id"
+            (click)="onBarberChange(barber.id)"
+          >
+            <span class="h-8 w-8 shrink-0 overflow-hidden rounded-full">
+              @if (barber.photo) {
+                <img [src]="barber.photo" alt="" class="h-full w-full object-cover" />
+              } @else {
+                <span
+                  class="surface-tint text-brand-navy-500 flex h-full w-full items-center justify-center text-xs font-semibold"
+                >
+                  {{ initials(barber.name) }}
+                </span>
+              }
+            </span>
+            <span class="whitespace-nowrap">{{ barber.name }}</span>
+          </button>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- Servicios: píldoras en fila, como en el mockup. -->
+  <section class="flex flex-col gap-3">
+    <p class="text-brand-navy-300 border-brand-navy-100 w-fit border-b pb-1 text-xs font-medium">
+      Servicios
+    </p>
+
+    @if (!selectedBarberId()) {
+      <p class="text-brand-navy-300 text-sm">Elige primero un barbero.</p>
+    } @else if (loadingServices()) {
+      <app-skeleton-pills
+        class="-mx-1 flex gap-2 overflow-hidden px-1 pb-1 [&>span]:w-28 [&>span]:shrink-0"
+        [count]="4"
+      />
+    } @else if (services().length === 0) {
+      <p class="text-brand-navy-300 text-sm">Este barbero aún no tiene servicios.</p>
+    } @else {
+      <div class="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+        @for (service of services(); track service.id) {
+          <button
+            type="button"
+            class="shrink-0 cursor-pointer rounded-full border-none px-4 py-2 text-sm font-medium transition-shadow"
+            [class.bg-primary]="selectedServiceId() === service.id"
+            [class.neu-glow-primary]="selectedServiceId() === service.id"
+            [class.text-white]="selectedServiceId() === service.id"
+            [class.neu-raised]="selectedServiceId() !== service.id"
+            [class.text-brand-navy-400]="selectedServiceId() !== service.id"
+            [attr.aria-pressed]="selectedServiceId() === service.id"
+            (click)="onServiceChange(service.id)"
+          >
+            <span class="whitespace-nowrap">{{ service.name }}</span>
+            <span class="ml-1 text-xs opacity-70">{{ service.durationMinutes }} min</span>
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Fecha: la semana entera a la vista, con el día elegido en azul. -->
+  <section class="flex flex-col gap-3">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="text-brand-navy-300 border-brand-navy-100 w-fit border-b pb-1 text-xs font-medium">
+        Elige la fecha
+      </p>
+
+      <div class="flex items-center gap-1">
+        <button
+          type="button"
+          class="neu-raised neu-interactive text-brand-navy-400 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-none disabled:cursor-default disabled:opacity-30 disabled:shadow-none"
+          [disabled]="!canGoToPreviousWeek()"
+          aria-label="Semana anterior"
+          (click)="previousWeek()"
+        >
+          <i class="pi pi-chevron-left text-xs"></i>
+        </button>
+        <span class="text-brand-navy-500 min-w-24 text-center text-sm font-semibold sm:min-w-32">
+          {{ monthLabel() }}
+        </span>
+        <button
+          type="button"
+          class="neu-raised neu-interactive text-brand-navy-400 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border-none"
+          aria-label="Semana siguiente"
+          (click)="nextWeek()"
+        >
+          <i class="pi pi-chevron-right text-xs"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="neu-well grid grid-cols-7 gap-0.5 rounded-2xl p-1.5 sm:gap-1 sm:p-2">
+      @for (day of weekDays(); track day.key) {
+        <button
+          type="button"
+          class="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-none bg-transparent py-1 disabled:cursor-default disabled:opacity-30"
+          [disabled]="day.disabled"
+          [attr.aria-pressed]="selectedDateKey() === day.key"
+          (click)="selectDay(day)"
+        >
+          <span class="text-brand-navy-300 text-[10px] font-medium sm:text-[11px]">
+            {{ day.weekdayLabel }}
+          </span>
+          <span
+            class="flex aspect-square w-full max-w-9 items-center justify-center rounded-full text-sm font-semibold transition-shadow"
+            [class.bg-primary]="selectedDateKey() === day.key"
+            [class.neu-glow-primary]="selectedDateKey() === day.key"
+            [class.text-white]="selectedDateKey() === day.key"
+            [class.text-brand-navy-500]="selectedDateKey() !== day.key"
+          >
+            {{ day.dayNumber }}
+          </span>
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Hora: rejilla de píldoras, la elegida en azul. -->
+  <section class="flex flex-col gap-3">
+    <p class="text-brand-navy-300 border-brand-navy-100 w-fit border-b pb-1 text-xs font-medium">
+      Elige tu hora
+    </p>
+
+    @if (!selectedServiceId()) {
+      <p class="text-brand-navy-300 text-sm">Elige un servicio para ver los horarios.</p>
+    } @else if (loadingSlots()) {
+      <app-skeleton-pills class="grid grid-cols-3 gap-2 sm:grid-cols-4" [count]="9" />
+    } @else if (slots().length === 0) {
+      <p class="text-brand-navy-300 text-sm">No hay horas disponibles ese día.</p>
+    } @else {
+      <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        @for (slot of slots(); track slot) {
+          <button
+            type="button"
+            class="cursor-pointer rounded-full border-none px-1 py-2.5 text-xs font-medium whitespace-nowrap transition-shadow sm:px-2 sm:text-sm"
+            [class.accent-time]="selectedTime() === slot"
+            [class.neu-glow-time]="selectedTime() === slot"
+            [class.text-white]="selectedTime() === slot"
+            [class.neu-raised]="selectedTime() !== slot"
+            [class.text-brand-navy-400]="selectedTime() !== slot"
+            [attr.aria-pressed]="selectedTime() === slot"
+            (click)="selectedTime.set(slot)"
+          >
+            {{ timeLabel(slot) }}
+          </button>
+        }
+      </div>
+    }
+  </section>
+
+  @if (requireClientPicker()) {
+    <div class="flex flex-col gap-2">
+      <label for="booking-client">Cliente</label>
+
+      @if (!creatingClient()) {
+        <p-autocomplete
+          appendTo="body"
+          inputId="booking-client"
+          [suggestions]="clientSuggestions()"
+          optionLabel="name"
+          placeholder="Busca por nombre o teléfono"
+          [ngModel]="selectedClient()"
+          (ngModelChange)="selectedClient.set($event)"
+          (completeMethod)="searchClients($event.query)"
+          [dropdown]="false"
+          [forceSelection]="true"
+          styleClass="w-full"
+        >
+          <ng-template let-client #item>
+            {{ client.name }} · {{ client.phone }}
+          </ng-template>
+        </p-autocomplete>
+
+        @if (selectedClient() === null && clientSearchTerm().trim()) {
+          <button
+            type="button"
+            class="text-primary w-fit cursor-pointer border-none bg-transparent p-0 text-left text-sm"
+            (click)="startCreatingClient()"
+          >
+            ¿No lo encuentras? Crear cliente nuevo
+          </button>
+        }
+      } @else {
+        <!-- Alta rápida: el nombre se toma de lo que ya se buscó, para no
+             pedirlo dos veces. -->
+        <div class="neu-pressed flex flex-col gap-3 rounded-2xl p-3">
+          <p class="text-sm font-medium">Nuevo cliente: {{ clientSearchTerm() }}</p>
+
+          <div class="flex flex-col gap-1">
+            <label for="new-client-phone" class="text-sm">Teléfono</label>
+            <input
+              id="new-client-phone"
+              type="tel"
+              pInputText
+              placeholder="5551234567"
+              [ngModel]="newClientPhone()"
+              (ngModelChange)="newClientPhone.set($event)"
+              class="w-full"
+            />
+            @if (newClientPhoneInvalid()) {
+              <p class="text-sm text-red-500">Ingresa 8 a 15 dígitos.</p>
+            }
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <p-button
+              label="Crear y usar"
+              size="small"
+              [loading]="creatingClientLoading()"
+              [disabled]="!newClientPhone().trim() || newClientPhoneInvalid()"
+              (onClick)="submitNewClient()"
+            />
+            <p-button
+              label="Cancelar"
+              size="small"
+              severity="secondary"
+              [text]="true"
+              (onClick)="cancelCreatingClient()"
+            />
+          </div>
+        </div>
+      }
+
+      @if (selectedClient(); as client) {
+        <p class="text-sm text-green-700">
+          <i class="pi pi-check"></i> {{ client.name }} · {{ client.phone }}
+        </p>
+      }
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <p-message severity="error" [text]="errorMessage()!" />
+  }
+
+  <p-button
+    label="Agendar cita"
+    [loading]="submitting()"
+    [disabled]="!canSubmit()"
+    (onClick)="submit()"
+    styleClass="w-full"
+  />
+</div>

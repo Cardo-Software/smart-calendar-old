@@ -1,0 +1,759 @@
+@if (loadFailed()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="No se pudo cargar el plano">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="load()" />
+  </app-empty-state>
+} @else if (!draft()) {
+  <app-skeleton [count]="1" height="36rem" />
+} @else {
+  @let plan = draft()!;
+  <section class="sc-card relative overflow-hidden">
+    <!-- Zonas: una pestaña por plano -->
+    <div
+      class="border-line flex items-center gap-1 overflow-x-auto overflow-y-hidden border-b px-2 sm:px-4"
+    >
+      <div role="tablist" aria-label="Zonas del restaurante" class="flex items-center">
+        @for (tab of tabs(); track tab.id) {
+          <button
+            type="button"
+            role="tab"
+            class="-mb-px flex cursor-pointer items-center gap-2 border-b-2 px-3 py-3.5 text-sm font-semibold whitespace-nowrap transition-colors"
+            [class]="
+              tab.id === plan.id
+                ? 'border-[var(--p-primary-color)] text-ink-500'
+                : 'text-ink-300 hover:text-ink-500 border-transparent'
+            "
+            [attr.aria-selected]="tab.id === plan.id"
+            (click)="selectPlan(tab.id)"
+          >
+            {{ tab.label }}
+            <span
+              class="rounded-full px-1.5 py-0.5 text-xs font-bold"
+              [class]="
+                tab.id === plan.id
+                  ? 'bg-[var(--p-primary-50)] text-[var(--p-primary-800)]'
+                  : 'bg-ink-50 text-ink-300'
+              "
+              >{{ tab.count }}</span
+            >
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="text-ink-400 hover:bg-ink-50 ml-1 flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-semibold whitespace-nowrap transition-colors"
+        (click)="openZoneDialog()"
+      >
+        <i class="pi pi-plus text-xs" aria-hidden="true"></i>
+        Nueva zona
+      </button>
+    </div>
+
+    @if (errorText(); as text) {
+      <div class="px-4 pt-4 sm:px-6">
+        <p-message severity="error" [text]="text" />
+      </div>
+    }
+
+    <div class="flex flex-wrap">
+      <!-- Lienzo -->
+      <div class="flex min-w-0 flex-[999_1_560px] flex-col gap-3 p-4 sm:p-6">
+        <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <div class="flex items-center gap-1">
+            <h2 class="text-ink-500 m-0 text-base font-bold">{{ activeLabel() }}</h2>
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              [rounded]="true"
+              severity="secondary"
+              size="small"
+              [ariaLabel]="'Cambiar el nombre de ' + activeLabel()"
+              (onClick)="openRename()"
+            />
+          </div>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p class="text-ink-300 m-0 text-sm">
+              {{ placedCount() }} de {{ plan.tables.length }}
+              {{ plan.tables.length === 1 ? 'mesa' : 'mesas' }} en el plano · {{ meters() }}
+            </p>
+            <!-- Zoom: también con Ctrl + rueda del mouse y con las teclas + y − -->
+            <div
+              class="flex items-center rounded-full border border-[var(--p-content-border-color)] bg-white"
+              role="group"
+              aria-label="Zoom del plano"
+            >
+              <p-button
+                icon="pi pi-search-minus"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                size="small"
+                ariaLabel="Alejar"
+                (onClick)="zoomOut()"
+              />
+              <p-button
+                label="Ajustar"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                size="small"
+                ariaLabel="Ajustar el plano al ancho"
+                [disabled]="zoomCell() === null"
+                (onClick)="zoomFit()"
+              />
+              <p-button
+                icon="pi pi-search-plus"
+                [text]="true"
+                [rounded]="true"
+                severity="secondary"
+                size="small"
+                ariaLabel="Acercar"
+                (onClick)="zoomIn()"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div
+          #canvasBox
+          class="relative"
+          [class.cursor-grabbing]="panning()"
+          (wheel)="onWheel($event)"
+          (pointerdown)="startPan($event)"
+          (contextmenu)="onContextMenu($event)"
+          (touchmove)="onTouchMove($event)"
+          (touchend)="onTouchEnd()"
+          (touchcancel)="onTouchEnd()"
+        >
+          <app-floor-plan-canvas
+            [cols]="plan.cols"
+            [rows]="plan.rows"
+            [tables]="canvasTables()"
+            [elements]="plan.elements"
+            [cellSize]="zoomCell() ?? maxCell"
+            [fit]="zoomCell() === null"
+            [style.max-height]="zoomCell() === null ? null : '70vh'"
+            [style.pointer-events]="panning() ? 'none' : null"
+            [editable]="true"
+            [selectedElement]="selectedElementIndex()"
+            [elementsInConflict]="elementConflicts()"
+            [ariaLabel]="'Plano de ' + activeLabel()"
+            (pressed)="onPressed($event)"
+            (tableActivated)="selectTable($event)"
+            (elementActivated)="selectElement($event)"
+            (backgroundPressed)="clearSelection()"
+          />
+
+          <!-- Plano vacío: cómo empezar, en vez de una cuadrícula en blanco -->
+          @if (canvasEmpty()) {
+            <div class="pointer-events-none absolute inset-0 grid place-items-center p-4">
+              <div
+                class="sc-card sc-pop pointer-events-auto flex max-w-sm flex-col items-center gap-3 px-6 py-6 text-center shadow-[var(--shadow-lift)]"
+              >
+                <span
+                  class="grid h-12 w-12 place-items-center rounded-2xl bg-[var(--p-primary-50)] text-[var(--p-primary-700)]"
+                  aria-hidden="true"
+                >
+                  <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1.8"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="2" />
+                    <circle cx="8.5" cy="8.5" r="2" />
+                    <rect x="13" y="13" width="5" height="4" rx="1" />
+                  </svg>
+                </span>
+                <div class="flex flex-col gap-1">
+                  <p class="text-ink-500 m-0 text-base font-bold">Este plano todavía está vacío</p>
+                  <p class="text-ink-300 m-0 text-sm">
+                    Acomoda las mesas donde están de verdad y marca la entrada o la barra. Tus
+                    clientes eligen su mesa sobre este plano.
+                  </p>
+                </div>
+                @if (unplaced().length > 0) {
+                  <p-button
+                    [label]="
+                      unplaced().length === 1
+                        ? 'Colocar mi mesa'
+                        : 'Colocar mis ' + unplaced().length + ' mesas'
+                    "
+                    icon="pi pi-th-large"
+                    (onClick)="placeAll()"
+                  />
+                } @else {
+                  <p class="text-ink-400 m-0 text-sm font-medium">
+                    Esta zona aún no tiene mesas. Créalas con «Agregar mesa».
+                  </p>
+                }
+                @if (!assistantOpen()) {
+                  <p-button
+                    label="Descríbelo y lo armo con IA"
+                    icon="pi pi-sparkles"
+                    [outlined]="unplaced().length > 0"
+                    (onClick)="openAssistant()"
+                  />
+                }
+              </div>
+            </div>
+          }
+        </div>
+
+        <p class="text-ink-300 m-0 text-xs">
+          Arrastra para mover. Con el teclado: flechas mueven,
+          <kbd class="font-semibold">R</kbd> gira, <kbd class="font-semibold">Supr</kbd> quita y
+          <kbd class="font-semibold">Ctrl + S</kbd> guarda. Zoom con
+          <kbd class="font-semibold">Ctrl + rueda</kbd>; acercado, arrastra con clic derecho para
+          moverte por el plano.
+        </p>
+      </div>
+
+      <!-- Panel: lo elegido, o el salón si no hay nada elegido -->
+      <aside
+        class="border-line flex w-full flex-[1_1_20rem] flex-col border-t lg:max-w-[23rem] lg:border-t-0 lg:border-l"
+        aria-label="Propiedades"
+      >
+        <!-- El chat sigue vivo mientras se edita algo elegido: al soltarlo vuelve -->
+        @if (assistantOpen()) {
+          <app-floor-plan-assistant
+            [class.hidden]="!!selectedTable() || !!selectedElement()"
+            [planId]="plan.id"
+            [planLabel]="activeLabel()"
+            [current]="draftPayload()!"
+            [applying]="applyingProposal()"
+            (apply)="applyAssistantProposal($event)"
+            (closed)="assistantOpen.set(false)"
+          />
+        }
+        @if (selectedTable(); as table) {
+          <div class="flex flex-col gap-5 p-5">
+            <div class="flex items-center justify-between">
+              <button
+                type="button"
+                class="text-ink-400 hover:text-ink-500 flex cursor-pointer items-center gap-1.5 text-sm font-semibold"
+                (click)="clearSelection()"
+              >
+                <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+                Listo
+              </button>
+              <p-button
+                label="Editar mesa"
+                [link]="true"
+                size="small"
+                (onClick)="editTable(table.id)"
+              />
+            </div>
+
+            <div>
+              <p class="text-ink-500 m-0 text-lg font-bold">{{ table.name }}</p>
+              <p class="text-ink-300 m-0 text-sm">
+                {{ table.capacity ?? '—' }} personas · {{ activeLabel() }}
+              </p>
+            </div>
+
+            <fieldset class="m-0 flex flex-col gap-2 border-0 p-0">
+              <legend class="text-ink-500 mb-2 p-0 text-sm font-semibold">Forma</legend>
+              <div class="grid grid-cols-3 gap-2">
+                @for (shape of shapes; track shape[0]) {
+                  <button
+                    type="button"
+                    class="sc-choice flex-col justify-center gap-1.5 px-2 py-2.5 text-xs"
+                    [class.sc-choice-active]="table.placement.shape === shape[0]"
+                    [attr.aria-pressed]="table.placement.shape === shape[0]"
+                    (click)="setShape(shape[0])"
+                  >
+                    <svg
+                      width="28"
+                      height="20"
+                      viewBox="0 0 28 20"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.8"
+                      aria-hidden="true"
+                    >
+                      @switch (shape[0]) {
+                        @case ('ROUND') {
+                          <circle cx="14" cy="10" r="8" />
+                        }
+                        @case ('SQUARE') {
+                          <rect x="6" y="2" width="16" height="16" rx="3" />
+                        }
+                        @default {
+                          <rect x="1" y="4" width="26" height="12" rx="3" />
+                        }
+                      }
+                    </svg>
+                    {{ shape[1] }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+
+            <ng-container
+              *ngTemplateOutlet="
+                sizeTpl;
+                context: {
+                  w: table.placement.w,
+                  h: table.placement.h,
+                  maxW: table.maxW,
+                  maxH: table.maxH,
+                  minW: table.minW,
+                  minH: table.minH,
+                  seated: !!table.capacity,
+                }
+              "
+            />
+            <ng-container *ngTemplateOutlet="moveTpl" />
+
+            <p-button
+              label="Quitar del plano"
+              icon="pi pi-times"
+              [text]="true"
+              severity="danger"
+              styleClass="w-full"
+              (onClick)="remove()"
+            />
+          </div>
+        } @else if (selectedElement(); as element) {
+          <div class="flex flex-col gap-5 p-5">
+            <button
+              type="button"
+              class="text-ink-400 hover:text-ink-500 flex cursor-pointer items-center gap-1.5 self-start text-sm font-semibold"
+              (click)="clearSelection()"
+            >
+              <i class="pi pi-arrow-left text-xs" aria-hidden="true"></i>
+              Listo
+            </button>
+
+            <p class="text-ink-500 m-0 text-lg font-bold">{{ element.label || element.title }}</p>
+
+            @if (element.kind !== 'PLANT') {
+              <div class="flex flex-col gap-1.5">
+                <label for="sel-label" class="text-ink-500 text-sm font-semibold">
+                  {{ element.kind === 'LABEL' ? 'Texto' : 'Nombre' }}
+                  @if (element.kind !== 'LABEL') {
+                    <span class="text-ink-300 font-normal">(opcional)</span>
+                  }
+                </label>
+                <input
+                  pInputText
+                  id="sel-label"
+                  maxlength="40"
+                  class="w-full"
+                  [placeholder]="element.kind === 'LABEL' ? 'Entrada, Terraza…' : element.title"
+                  [ngModel]="element.label ?? ''"
+                  (ngModelChange)="setLabel($event)"
+                />
+              </div>
+            }
+
+            @if (element.line) {
+              <!-- Pared o ventana: una línea, sólo tiene largo -->
+              <div class="flex flex-col gap-1.5">
+                <label for="sel-length" class="text-ink-500 text-sm font-semibold">
+                  Largo <span class="text-ink-300 font-normal">(cuadros de 50 cm)</span>
+                </label>
+                <p-inputnumber
+                  inputId="sel-length"
+                  [ngModel]="element.w || element.h"
+                  (ngModelChange)="setLength($event)"
+                  [min]="1"
+                  [max]="element.maxLength"
+                  [showButtons]="true"
+                  styleClass="w-full"
+                />
+              </div>
+            } @else {
+              <ng-container
+                *ngTemplateOutlet="
+                  sizeTpl;
+                  context: { w: element.w, h: element.h, maxW: element.maxW, maxH: element.maxH }
+                "
+              />
+            }
+            <ng-container *ngTemplateOutlet="moveTpl" />
+
+            <div class="grid grid-cols-2 gap-2">
+              <p-button
+                label="Duplicar"
+                icon="pi pi-copy"
+                [outlined]="true"
+                severity="secondary"
+                styleClass="w-full"
+                (onClick)="duplicate()"
+              />
+              <p-button
+                label="Borrar"
+                icon="pi pi-trash"
+                [text]="true"
+                severity="danger"
+                styleClass="w-full"
+                (onClick)="remove()"
+              />
+            </div>
+          </div>
+        } @else if (!assistantOpen()) {
+          <!-- Diseñar con IA: describir el local en vez de acomodar a mano -->
+          <div class="border-line border-b p-5">
+            <button
+              type="button"
+              class="sc-choice w-full items-start gap-3 px-3.5 py-3 text-left"
+              (click)="openAssistant()"
+            >
+              <span
+                class="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[var(--p-primary-50)] text-[var(--p-primary-700)]"
+                aria-hidden="true"
+              >
+                <i class="pi pi-sparkles text-sm"></i>
+              </span>
+              <span class="flex min-w-0 flex-col gap-0.5">
+                <span class="text-ink-500 text-sm font-semibold">Diseñar con IA</span>
+                <span class="text-ink-300 text-xs leading-snug">
+                  Describe tu restaurante con tus palabras y el asistente arma el plano.
+                </span>
+              </span>
+            </button>
+          </div>
+          <!-- Mesas por colocar -->
+          <div class="border-line flex flex-col gap-3 border-b p-5">
+            <div class="flex items-center justify-between gap-3">
+              <h3 class="text-ink-500 m-0 text-sm font-semibold">
+                Mesas por colocar
+                <span class="text-ink-300 font-normal">({{ unplaced().length }})</span>
+              </h3>
+              @if (unplaced().length > 1) {
+                <p-button label="Colocar todas" [link]="true" size="small" (onClick)="placeAll()" />
+              }
+            </div>
+            @for (table of unplaced(); track table.id) {
+              <div class="bg-canvas flex items-center gap-3 rounded-xl px-3 py-2.5">
+                <span
+                  class="border-line-strong grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-dashed bg-white"
+                  aria-hidden="true"
+                >
+                  <i class="pi pi-table text-ink-300 text-sm"></i>
+                </span>
+                <span class="flex min-w-0 flex-1 flex-col">
+                  <span class="text-ink-500 truncate text-sm font-semibold">{{ table.name }}</span>
+                  <span class="text-ink-300 text-xs">{{ table.capacity ?? '—' }} personas</span>
+                </span>
+                <p-button
+                  label="Colocar"
+                  [outlined]="true"
+                  size="small"
+                  [ariaLabel]="'Colocar ' + table.name + ' en el plano'"
+                  (onClick)="place(table.id)"
+                />
+              </div>
+            } @empty {
+              <p class="text-ink-300 m-0 flex items-center gap-2 text-sm">
+                <i class="pi pi-check-circle text-[var(--p-primary-color)]" aria-hidden="true"></i>
+                Todas las mesas de esta zona están en el plano.
+              </p>
+            }
+          </div>
+
+          <!-- Lo fijo del local -->
+          <div class="border-line flex flex-col gap-3 border-b p-5">
+            <div>
+              <h3 class="text-ink-500 m-0 text-sm font-semibold">Agregar al salón</h3>
+              <p class="text-ink-300 m-0 text-xs">Para que tus clientes se ubiquen.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                class="sc-choice min-h-11 gap-2.5 text-sm"
+                (click)="openNewTable()"
+              >
+                <span
+                  class="h-4 w-6 shrink-0 rounded-full border-2 border-[#9c6b43] bg-[#d8b48a]"
+                  aria-hidden="true"
+                ></span>
+                Mesa
+              </button>
+              @for (item of palette; track item.kind) {
+                <button
+                  type="button"
+                  class="sc-choice min-h-11 gap-2.5 text-sm"
+                  (click)="add(item.kind)"
+                >
+                  <span
+                    class="h-4 w-6 shrink-0 rounded border-2"
+                    [class]="item.swatch"
+                    aria-hidden="true"
+                  ></span>
+                  {{ item.label }}
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- Tamaño del salón -->
+          <div class="flex flex-col gap-3 p-5">
+            <div>
+              <h3 class="text-ink-500 m-0 text-sm font-semibold">Tamaño del salón</h3>
+              <p class="text-ink-300 m-0 text-xs">
+                En cuadros de 50 cm · ahora mide {{ meters() }}.
+              </p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="flex flex-col gap-1.5">
+                <label for="plan-cols" class="text-ink-400 text-xs font-semibold">Ancho</label>
+                <p-inputnumber
+                  inputId="plan-cols"
+                  [ngModel]="plan.cols"
+                  (ngModelChange)="setPlanSize('cols', $event)"
+                  [min]="planSize.min"
+                  [max]="planSize.max"
+                  [showButtons]="true"
+                  styleClass="w-full"
+                />
+              </div>
+              <div class="flex flex-col gap-1.5">
+                <label for="plan-rows" class="text-ink-400 text-xs font-semibold">Fondo</label>
+                <p-inputnumber
+                  inputId="plan-rows"
+                  [ngModel]="plan.rows"
+                  (ngModelChange)="setPlanSize('rows', $event)"
+                  [min]="planSize.min"
+                  [max]="planSize.max"
+                  [showButtons]="true"
+                  styleClass="w-full"
+                />
+              </div>
+            </div>
+          </div>
+        }
+      </aside>
+    </div>
+
+    <!-- Guardar: sólo aparece cuando hay algo que guardar -->
+    @if (dirty()) {
+      <div
+        class="border-line sc-enter sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-3 border-t bg-white/95 px-4 py-3 backdrop-blur sm:px-6"
+        role="region"
+        aria-label="Cambios sin guardar"
+      >
+        <!-- Si algo está encimado, lo dice aquí (sin mover el plano); en el plano va en rojo -->
+        <p
+          class="m-0 flex items-center gap-2 text-sm font-semibold"
+          [class]="blocked() ? 'text-red-700' : 'text-ink-500'"
+          aria-live="polite"
+        >
+          @if (blocked()) {
+            <i class="pi pi-exclamation-triangle text-xs" aria-hidden="true"></i>
+            Separa lo marcado en rojo para poder guardar
+          } @else {
+            <span
+              class="h-2 w-2 rounded-full bg-[var(--p-primary-color)]"
+              aria-hidden="true"
+            ></span>
+            Cambios sin guardar en {{ activeLabel() }}
+          }
+        </p>
+        <div class="flex items-center gap-2">
+          <p-button label="Descartar" [text]="true" severity="secondary" (onClick)="discard()" />
+          <p-button
+            label="Guardar plano"
+            icon="pi pi-check"
+            [disabled]="!canSave()"
+            [loading]="saving()"
+            (onClick)="save()"
+          />
+        </div>
+      </div>
+    }
+  </section>
+}
+
+<!-- Tamaño de lo elegido -->
+<ng-template
+  #sizeTpl
+  let-w="w"
+  let-h="h"
+  let-maxW="maxW"
+  let-maxH="maxH"
+  let-minW="minW"
+  let-minH="minH"
+  let-seated="seated"
+>
+  <fieldset class="m-0 flex flex-col border-0 p-0">
+    <legend class="text-ink-500 mb-2 p-0 text-sm font-semibold">
+      Tamaño <span class="text-ink-300 font-normal">(cuadros de 50 cm)</span>
+    </legend>
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="flex flex-col gap-1.5">
+        <label for="sel-w" class="text-ink-400 text-xs font-semibold">Ancho</label>
+        <p-inputnumber
+          inputId="sel-w"
+          [ngModel]="w"
+          (ngModelChange)="setSize('w', $event)"
+          [min]="minW ?? 1"
+          [max]="maxW"
+          [showButtons]="true"
+          styleClass="w-full"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="sel-h" class="text-ink-400 text-xs font-semibold">Fondo</label>
+        <p-inputnumber
+          inputId="sel-h"
+          [ngModel]="h"
+          (ngModelChange)="setSize('h', $event)"
+          [min]="minH ?? 1"
+          [max]="maxH"
+          [showButtons]="true"
+          styleClass="w-full"
+        />
+      </div>
+    </div>
+    @if (seated) {
+      <p class="text-ink-300 m-0 mt-2 text-xs">
+        No se achica más de lo que necesitan sus sillas. Al cambiarle las personas en «Editar mesa»,
+        el tamaño se acomoda solo.
+      </p>
+    }
+  </fieldset>
+</ng-template>
+
+<!-- Mover y girar sin arrastrar -->
+<ng-template #moveTpl>
+  <fieldset class="m-0 flex flex-col border-0 p-0">
+    <legend class="text-ink-500 mb-2 p-0 text-sm font-semibold">Mover y girar</legend>
+    <!-- Cruceta de botones de 44 px con aire entre ellos; si no cabe al lado, Girar baja -->
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-3">
+      <div
+        class="grid shrink-0 grid-cols-[repeat(3,2.75rem)] grid-rows-[repeat(3,2.75rem)] gap-1.5"
+        role="group"
+        aria-label="Mover una celda"
+      >
+        <button
+          type="button"
+          class="sc-choice col-start-2 row-start-1 justify-center p-0"
+          aria-label="Mover arriba"
+          (click)="nudge(0, -1)"
+        >
+          <i class="pi pi-arrow-up text-sm" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="sc-choice col-start-1 row-start-2 justify-center p-0"
+          aria-label="Mover a la izquierda"
+          (click)="nudge(-1, 0)"
+        >
+          <i class="pi pi-arrow-left text-sm" aria-hidden="true"></i>
+        </button>
+        <span
+          class="bg-line-strong col-start-2 row-start-2 h-2 w-2 place-self-center rounded-full"
+          aria-hidden="true"
+        ></span>
+        <button
+          type="button"
+          class="sc-choice col-start-3 row-start-2 justify-center p-0"
+          aria-label="Mover a la derecha"
+          (click)="nudge(1, 0)"
+        >
+          <i class="pi pi-arrow-right text-sm" aria-hidden="true"></i>
+        </button>
+        <button
+          type="button"
+          class="sc-choice col-start-2 row-start-3 justify-center p-0"
+          aria-label="Mover abajo"
+          (click)="nudge(0, 1)"
+        >
+          <i class="pi pi-arrow-down text-sm" aria-hidden="true"></i>
+        </button>
+      </div>
+
+      <div class="flex min-w-[6.5rem] flex-1 flex-col gap-2">
+        <button type="button" class="sc-choice w-full justify-center" (click)="rotate()">
+          <i class="pi pi-refresh text-sm" aria-hidden="true"></i>
+          Girar 90°
+        </button>
+        <p class="text-ink-300 m-0 text-xs leading-snug">
+          Cada flecha mueve medio metro. También con las flechas del teclado.
+        </p>
+      </div>
+    </div>
+  </fieldset>
+</ng-template>
+
+<!-- Nombre: zona nueva o el del plano abierto -->
+<p-dialog
+  [visible]="zoneDialogOpen()"
+  (visibleChange)="zoneDialogOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [header]="
+    nameMode() === 'new-zone'
+      ? 'Nueva zona'
+      : nameMode() === 'new-table'
+        ? 'Nueva mesa'
+        : 'Cambiar nombre'
+  "
+  [style]="{ width: '26rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <form class="flex flex-col gap-4" (ngSubmit)="submitName()">
+    <p class="text-ink-300 m-0 text-sm">
+      @if (nameMode() === 'new-zone') {
+        Cada zona (terraza, primer piso, privado…) tiene su propio plano. Si abre a otra hora, ponle
+        su horario en Mi negocio.
+      } @else if (nameMode() === 'new-table') {
+        Se agrega a {{ activeLabel() }} en el primer hueco libre. Es para 4 personas; eso lo cambias
+        en «Editar mesa».
+      } @else if (nameRequired()) {
+        Así se llama esta zona en el panel y en la página donde reservan tus clientes.
+      } @else {
+        Así lo ven tú y tus clientes. Déjalo vacío para usar «Salón principal».
+      }
+    </p>
+    <div class="flex flex-col gap-1.5">
+      <label for="zone-name">Nombre</label>
+      <input
+        pInputText
+        id="zone-name"
+        name="zoneName"
+        maxlength="60"
+        class="w-full"
+        [placeholder]="
+          nameMode() === 'new-table'
+            ? 'Mesa 1'
+            : nameMode() === 'new-zone' || nameRequired()
+              ? 'Terraza'
+              : 'Salón principal'
+        "
+        [ngModel]="zoneName()"
+        (ngModelChange)="zoneName.set($event)"
+      />
+    </div>
+    @if (zoneErrorText(); as text) {
+      <p-message severity="error" [text]="text" />
+    }
+    <div class="flex justify-end gap-2">
+      <p-button
+        type="button"
+        label="Cancelar"
+        [text]="true"
+        (onClick)="zoneDialogOpen.set(false)"
+      />
+      <p-button
+        type="submit"
+        [label]="
+          nameMode() === 'new-zone'
+            ? 'Crear zona'
+            : nameMode() === 'new-table'
+              ? 'Agregar al plano'
+              : 'Guardar nombre'
+        "
+        [disabled]="nameRequired() && !zoneName().trim()"
+        [loading]="zoneBusy()"
+      />
+    </div>
+  </form>
+</p-dialog>

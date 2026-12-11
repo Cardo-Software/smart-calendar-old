@@ -1,0 +1,158 @@
+<div class="new-appointment">
+  <!-- En el primer paso no hay nada elegido ni a donde volver: la cabecera
+       entera sobra, y dejarla vacía abre un hueco delante de la búsqueda. -->
+  @if (canGoBack()) {
+    <header class="new-appointment__head">
+      <button
+        class="new-appointment__back"
+        type="button"
+        aria-label="Volver al paso anterior"
+        (click)="back()"
+      >
+        <ion-icon name="chevron-back-outline" aria-hidden="true" />
+      </button>
+
+      <p class="new-appointment__trail">
+        @if (client(); as chosen) {
+          <span class="new-appointment__crumb">{{ chosen.name }}</span>
+        }
+        @if (asksPartySize() && step() !== 'personas' && partySizeValue(); as party) {
+          <span class="new-appointment__crumb">
+            {{ party }} {{ party === 1 ? 'persona' : 'personas' }}
+          </span>
+        }
+        @if (resource(); as chosen) {
+          <span class="new-appointment__crumb">{{ chosen.name }}</span>
+        }
+        @if (service(); as chosen) {
+          <span class="new-appointment__crumb">{{ chosen.name }}</span>
+        }
+      </p>
+    </header>
+  }
+
+  @if (errorMessage(); as message) {
+    <ion-note class="new-appointment__error" role="alert" color="danger">
+      {{ message }}
+    </ion-note>
+  }
+
+  <!-- De vuelta con la flecha: lo elegido sigue ahí y se puede seguir sin repetirlo -->
+  @if (forwardChoice(); as choice) {
+    <button class="new-appointment__forward" type="button" (click)="forward()">
+      <span class="new-appointment__forward-label">Seguir con {{ choice }}</span>
+      <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+    </button>
+  }
+
+  @switch (step()) {
+    @case ('cliente') {
+      <ion-searchbar
+        class="new-appointment__search"
+        placeholder="Buscar por nombre, teléfono o correo"
+        [debounce]="300"
+        (ionInput)="onSearch($event)"
+      />
+
+      @if (isSearching()) {
+        <app-skeleton [count]="4" variant="row" />
+      } @else {
+        <ul class="client-list">
+          @for (option of clients(); track option.id) {
+            <li class="client-list__item">
+              <button
+                class="client-list__button"
+                type="button"
+                (click)="chooseClient(option)"
+              >
+                <span class="client-list__avatar">
+                  <ion-icon name="person-outline" aria-hidden="true" />
+                </span>
+                <span class="client-list__info">
+                  <span class="client-list__name">{{ option.name }}</span>
+                  <span class="client-list__phone">{{ option.phone }}</span>
+                </span>
+              </button>
+            </li>
+          } @empty {
+            <li class="client-list__empty">
+              Ningún cliente coincide con la búsqueda.
+            </li>
+          }
+        </ul>
+      }
+
+      <p class="new-appointment__hint">
+        <ion-icon name="information-circle-outline" aria-hidden="true" />
+        <span>
+          ¿No aparece? Las fichas nacen cuando el cliente se registra en la
+          app; pídele que lo haga y luego agenda desde aquí.
+        </span>
+      </p>
+    }
+
+    @case ('personas') {
+      <app-capacity-stepper
+        label="Personas"
+        hint="Para cuántos es la mesa"
+        inputId="new-appointment-party"
+        [max]="maxPartySize()"
+        [formControl]="partySize"
+      />
+
+      <ion-button
+        class="new-appointment__next"
+        expand="block"
+        [disabled]="!partySizeValue()"
+        (click)="confirmPartySize()"
+      >
+        Seguir
+      </ion-button>
+    }
+
+    @case ('servicio') {
+      @if (isLoading()) {
+        <app-skeleton [count]="3" variant="row" />
+      } @else {
+        <app-service-picker
+          [services]="services()"
+          [selectable]="service() !== null"
+          [selectedId]="service()?.id ?? null"
+          (selected)="chooseService($event)"
+        />
+      }
+    }
+
+    @case ('recurso') {
+      @if (isLoading()) {
+        <app-skeleton [count]="3" variant="row" />
+      } @else {
+        <app-barber-picker
+          [barbers]="candidates()"
+          [selectable]="resource() !== null"
+          [selectedId]="resource()?.id ?? null"
+          (selected)="chooseResource($event)"
+        />
+      }
+    }
+
+    @case ('horario') {
+      <ion-datetime
+        class="page-calendar new-appointment__calendar"
+        presentation="date"
+        locale="es-ES"
+        [firstDayOfWeek]="1"
+        [min]="today"
+        [value]="date()"
+        (ionChange)="changeDate($event)"
+      />
+
+      <app-slot-picker
+        [slots]="slots()"
+        [isLoading]="isLoadingSlots()"
+        [pendingStartTime]="pendingStartTime()"
+        (selected)="chooseSlot($event)"
+      />
+    }
+  }
+</div>

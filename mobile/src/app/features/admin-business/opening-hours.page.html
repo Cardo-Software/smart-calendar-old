@@ -1,0 +1,193 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button
+        class="page-header__action"
+        aria-label="Volver al negocio"
+        (click)="goBack()"
+      >
+        <ion-icon slot="icon-only" name="chevron-back-outline" />
+      </ion-button>
+    </ion-buttons>
+    <ion-title>Horario</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="opening-hours__content page-content">
+  <div class="opening-hours">
+    @if (isLoading()) {
+    <app-skeleton [count]="4" variant="row" />
+    } @else if (tableCount() === 0) {
+    <app-empty-state
+      icon="restaurant-outline"
+      heading="Primero, tus mesas"
+      message="El horario se aplica a todas las mesas: crea al menos una para ponerlo."
+    >
+      <ion-button
+        class="opening-hours__empty-action"
+        expand="block"
+        (click)="goToTables()"
+      >
+        Ir a Mesas
+      </ion-button>
+    </app-empty-state>
+    } @else {
+    <p class="opening-hours__hint">
+      Un solo horario para todos los días que abres. Vale para todas las mesas,
+      salvo las de una zona con horario propio.
+    </p>
+
+    <section class="opening-hours__section">
+      <h2 class="opening-hours__label">Horas</h2>
+      <ul class="opening-hours__list">
+        <li class="opening-hours__item">
+          <ion-select
+            class="opening-hours__select"
+            label="Abre a las"
+            interface="action-sheet"
+            [interfaceOptions]="{ header: 'Abre a las' }"
+            [value]="opensAt()"
+            [disabled]="!isOwner()"
+            (ionChange)="changeOpensAt($event)"
+          >
+            @for (hour of hours; track hour) {
+            <ion-select-option [value]="hour">{{ hour }}</ion-select-option>
+            }
+          </ion-select>
+        </li>
+        <li class="opening-hours__item">
+          <ion-select
+            class="opening-hours__select"
+            label="Cierra a las"
+            interface="action-sheet"
+            placeholder="Elige"
+            [interfaceOptions]="{ header: 'Cierra a las' }"
+            [value]="closesAt()"
+            [disabled]="!isOwner()"
+            (ionChange)="changeClosesAt($event)"
+          >
+            @for (hour of closingHours(); track hour) {
+            <ion-select-option [value]="hour">{{ hour }}</ion-select-option>
+            }
+          </ion-select>
+        </li>
+      </ul>
+    </section>
+
+    <section class="opening-hours__section">
+      <h2 class="opening-hours__label">Días que abre</h2>
+      <ul class="opening-hours__list">
+        @for (day of week; track day.weekday) {
+        <li class="opening-hours__item">
+          <ion-toggle
+            class="opening-hours__toggle"
+            justify="space-between"
+            [checked]="isOpen(day.weekday)"
+            [disabled]="!isOwner()"
+            (ionChange)="toggleDay(day.weekday, $event)"
+          >
+            {{ day.label }}
+          </ion-toggle>
+        </li>
+        }
+      </ul>
+    </section>
+
+    @if (closesAt()) {
+    <p class="opening-hours__summary">
+      <ion-icon
+        class="opening-hours__summary-icon"
+        name="time-outline"
+        aria-hidden="true"
+      />
+      {{ summary() }}
+    </p>
+    } @else {
+    <ion-note class="opening-hours__error" role="alert" color="danger">
+      El cierre tiene que ir después de la apertura.
+    </ion-note>
+    } @if (errorMessage(); as message) {
+    <ion-note class="opening-hours__error" role="alert" color="danger">
+      {{ message }}
+    </ion-note>
+    } @if (isOwner()) {
+    <ion-button
+      class="opening-hours__submit"
+      expand="block"
+      [disabled]="isSaving() || !closesAt()"
+      (click)="save()"
+    >
+      @if (isSaving()) {
+      <ion-spinner name="crescent" />
+      } @else { Guardar horario }
+    </ion-button>
+    } @else {
+    <ion-note class="opening-hours__hint" color="medium">
+      Sólo el dueño puede cambiar el horario.
+    </ion-note>
+    }
+
+    <section class="opening-hours__section">
+      <h2 class="opening-hours__label">Zonas</h2>
+      <ul class="opening-hours__list">
+        @for (zone of zones(); track zone.id) {
+        <li class="opening-hours__item">
+          <button
+            class="opening-hours__zone"
+            type="button"
+            (click)="openZone(zone)"
+          >
+            <span class="opening-hours__zone-tile">
+              <ion-icon name="location-outline" aria-hidden="true" />
+            </span>
+            <span class="opening-hours__zone-text">
+              <span class="opening-hours__zone-name">{{ zone.name }}</span>
+              <span class="opening-hours__zone-summary">
+                {{ zoneSummary(zone) }}
+              </span>
+            </span>
+            <ion-icon
+              class="opening-hours__zone-chevron"
+              name="chevron-forward-outline"
+              aria-hidden="true"
+            />
+          </button>
+        </li>
+        } @if (isOwner()) {
+        <li class="opening-hours__item">
+          <button
+            class="opening-hours__zone opening-hours__zone--new"
+            type="button"
+            (click)="isNewZoneAlertOpen.set(true)"
+          >
+            <ion-icon name="add-outline" aria-hidden="true" />
+            Nueva zona
+          </button>
+        </li>
+        }
+      </ul>
+      <p class="opening-hours__hint">
+        Opcionales: agrupan mesas (terraza, primer piso…) y pueden abrir en otro
+        horario. También se crean desde la ficha de una mesa.
+      </p>
+    </section>
+    }
+  </div>
+
+  <ion-alert
+    [isOpen]="isNewZoneAlertOpen()"
+    header="Nueva zona"
+    message="Sigue el horario del restaurante hasta que le pongas uno."
+    [inputs]="newZoneInputs"
+    [buttons]="newZoneButtons"
+    (didDismiss)="isNewZoneAlertOpen.set(false)"
+  />
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2200"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

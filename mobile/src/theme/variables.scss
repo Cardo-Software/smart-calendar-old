@@ -1,0 +1,116 @@
+// Variables CSS de Ionic: el único sitio donde se tematizan sus componentes.
+//
+// El color de marca no se escribe aquí: cambia con el giro del negocio y sale
+// de _verticals.scss, que emite el primario de Ionic para el azul por defecto
+// y para cada giro. Lo que queda aquí es lo que no depende del negocio: el
+// fondo, las tarjetas y la línea de un pelo son los de _schemes.scss.
+//
+// Los tonos shade/tint son los que genera la propia herramienta de color de
+// Ionic: shade mezcla un 12% de negro, tint un 10% de blanco.
+//
+// El modo oscuro parte de la paleta oscura de Ionic (global.scss) y aquí se
+// corrige lo que la app pinta a su manera. Va detrás y con la misma o más
+// especificidad, así que gana.
+
+@use 'schemes';
+@use 'verticals';
+
+@include schemes.color-schemes;
+@include verticals.vertical-themes;
+
+:root {
+  // --- Primario: el color del giro ---
+  // Ocupa el sitio que en un iPhone tendría el azul del sistema: es el color
+  // de todo lo que se toca. El tono lo pone _verticals.scss; el texto encima
+  // es siempre blanco.
+  --ion-color-primary-contrast: #ffffff;
+  --ion-color-primary-contrast-rgb: 255, 255, 255;
+
+  // --- Secundario: tinta azul marino, para lo que debe distinguirse del azul ---
+  --ion-color-secondary: #14284b;
+  --ion-color-secondary-rgb: 20, 40, 75;
+  --ion-color-secondary-contrast: #ffffff;
+  --ion-color-secondary-contrast-rgb: 255, 255, 255;
+  --ion-color-secondary-shade: #122342;
+  --ion-color-secondary-tint: #2c3e5d;
+
+  // --- Estados de una cita: confirmada, pendiente, cancelada ---
+  --ion-color-success: #15803d;
+  --ion-color-success-rgb: 21, 128, 61;
+  --ion-color-success-contrast: #ffffff;
+  --ion-color-success-contrast-rgb: 255, 255, 255;
+  --ion-color-success-shade: #127136;
+  --ion-color-success-tint: #2c8d50;
+
+  --ion-color-warning: #b45309;
+  --ion-color-warning-rgb: 180, 83, 9;
+  --ion-color-warning-contrast: #ffffff;
+  --ion-color-warning-contrast-rgb: 255, 255, 255;
+  --ion-color-warning-shade: #9e4908;
+  --ion-color-warning-tint: #bc6422;
+
+  --ion-color-danger: #d70015;
+  --ion-color-danger-rgb: 215, 0, 21;
+  --ion-color-danger-contrast: #ffffff;
+  --ion-color-danger-contrast-rgb: 255, 255, 255;
+  --ion-color-danger-shade: #bd0012;
+  --ion-color-danger-tint: #db1a2c;
+
+  // --- Superficie y tinta ---
+  // Dos superficies: el gris agrupado de iOS en el fondo y el blanco de lo
+  // que se apoya encima. Las barras van en el color de la tarjeta a propósito
+  // —es lo que las separa del contenido—.
+  --ion-text-color: #1c1c1e;
+  --ion-text-color-rgb: 28, 28, 30;
+  --ion-background-color: #f2f2f7;
+  --ion-background-color-rgb: 242, 242, 247;
+  --ion-border-color: var(--scheme-separator);
+
+  --ion-card-background: var(--scheme-surface-card);
+  --ion-item-background: var(--scheme-surface-card);
+  --ion-toolbar-background: var(--scheme-surface-card);
+  --ion-tab-bar-background: var(--scheme-surface-card);
+
+  // La del sistema: San Francisco en iPhone, Roboto en Android.
+  --ion-font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text',
+    'Segoe UI', roboto, sans-serif;
+}
+
+// --- Modo oscuro ---
+// La paleta de Ionic ya pone negro puro; aquí se le dan las mismas tarjetas
+// que a nuestros componentes.
+#{schemes.$dark} {
+  --ion-text-color: #f2f2f7;
+  --ion-text-color-rgb: 242, 242, 247;
+  --ion-background-color: #000000;
+  --ion-background-color-rgb: 0, 0, 0;
+
+  --ion-card-background: var(--scheme-surface-card);
+  --ion-item-background: var(--scheme-surface-card);
+  --ion-toolbar-background: var(--scheme-surface-card);
+  --ion-tab-bar-background: var(--scheme-surface-card);
+
+  // Los estados, en los vivos del sistema (los mismos de _schemes.scss). El
+  // texto encima de un botón de estos va en negro, como en la paleta oscura
+  // de Ionic: en blanco, sobre un verde tan claro, no se lee.
+  --ion-color-success: #30d158;
+  --ion-color-success-rgb: 48, 209, 88;
+  --ion-color-success-contrast: #000000;
+  --ion-color-success-contrast-rgb: 0, 0, 0;
+  --ion-color-success-shade: #2ab84d;
+  --ion-color-success-tint: #45d669;
+
+  --ion-color-warning: #ff9f0a;
+  --ion-color-warning-rgb: 255, 159, 10;
+  --ion-color-warning-contrast: #000000;
+  --ion-color-warning-contrast-rgb: 0, 0, 0;
+  --ion-color-warning-shade: #e08c09;
+  --ion-color-warning-tint: #ffa923;
+
+  --ion-color-danger: #ff453a;
+  --ion-color-danger-rgb: 255, 69, 58;
+  --ion-color-danger-contrast: #000000;
+  --ion-color-danger-contrast-rgb: 0, 0, 0;
+  --ion-color-danger-shade: #e03d33;
+  --ion-color-danger-tint: #ff584e;
+}

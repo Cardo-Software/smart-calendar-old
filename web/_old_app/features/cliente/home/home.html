@@ -1,0 +1,67 @@
+<!-- A sangre: la foto ocupa media pantalla y el mensaje la otra media, sin
+     tarjeta que las encierre. En móvil la foto pasa arriba y el texto debajo. -->
+<div class="flex min-h-full w-full flex-1 flex-col md:grid md:grid-cols-2">
+  <div class="surface-tint relative h-56 w-full shrink-0 sm:h-72 md:h-auto md:min-h-full">
+    @if (loading()) {
+      <div class="neu-skeleton absolute inset-0 rounded-none"></div>
+    } @else if (profile()?.photo; as photo) {
+      <img [src]="photo" alt="Foto del local" class="absolute inset-0 h-full w-full object-cover" />
+    } @else {
+      <div class="text-brand-navy-200 flex h-full w-full flex-col items-center justify-center gap-2">
+        <i class="pi pi-image text-3xl"></i>
+        <span class="text-xs">Foto del local</span>
+      </div>
+    }
+  </div>
+
+  <div
+    class="flex flex-1 flex-col items-center justify-center gap-4 px-6 py-10 text-center sm:px-10 md:px-12 lg:px-16"
+  >
+    @if (loading()) {
+      <app-skeleton-lines class="w-full max-w-sm" [count]="3" />
+    } @else {
+      <h1 class="text-brand-navy-500 text-xl font-semibold tracking-wide sm:text-2xl md:text-3xl">
+        {{ headline() }}
+      </h1>
+
+      <p class="text-brand-navy-300 max-w-md text-sm sm:text-base">{{ description() }}</p>
+
+      <p-button
+        label="Agendar cita"
+        icon="pi pi-calendar-plus"
+        routerLink="/cliente/citas"
+        [queryParams]="{ agendar: 1 }"
+        styleClass="mt-2 w-full max-w-xs px-8 sm:w-auto"
+      />
+
+      <button
+        type="button"
+        class="text-primary-600 cursor-pointer border-none bg-transparent text-xs font-medium tracking-wide uppercase underline-offset-4 hover:underline"
+        (click)="openReviews()"
+      >
+        Échale un vistazo a nuestras reseñas…
+      </button>
+
+      @if (errorMessage(); as error) {
+        <p class="text-sm text-red-500">{{ error }}</p>
+      }
+    }
+  </div>
+</div>
+
+<!-- Las reseñas de Google, en una ventana flotante sobre la propia pantalla:
+     el div lo rellena el script de Elfsight al encontrarlo por su clase. -->
+<p-dialog
+  header="Nuestras reseñas"
+  [(visible)]="reviewsDialogVisible"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [style]="{ width: '44rem' }"
+  [breakpoints]="{ '960px': '90vw', '640px': '94vw' }"
+>
+  <div
+    class="elfsight-app-2f2db68c-6fec-4fb5-85e0-1ddb50765d83 min-h-64"
+    data-elfsight-app-lazy
+  ></div>
+</p-dialog>

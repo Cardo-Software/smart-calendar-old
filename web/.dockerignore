@@ -1,0 +1,13 @@
+.git
+.gitlab-ci.yml
+.vscode
+.idea
+.claude
+.codegraph
+.angular
+node_modules
+dist
+_old_app
+.npm
+*.log
+.DS_Store

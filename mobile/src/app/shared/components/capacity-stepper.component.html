@@ -1,0 +1,50 @@
+<div class="capacity-stepper">
+  <label class="capacity-stepper__label" [for]="inputId()">
+    <span class="capacity-stepper__title">{{ label() }}</span>
+    @if (hint(); as text) {
+      <span class="capacity-stepper__hint">{{ text }}</span>
+    }
+  </label>
+
+  <div
+    class="capacity-stepper__control"
+    role="group"
+    [attr.aria-label]="label()"
+  >
+    <button
+      class="capacity-stepper__button"
+      type="button"
+      aria-label="Una persona menos"
+      [disabled]="!canDecrease()"
+      (click)="step(-1)"
+    >
+      <ion-icon name="remove-outline" aria-hidden="true" />
+    </button>
+
+    <input
+      class="capacity-stepper__value"
+      [id]="inputId()"
+      type="text"
+      inputmode="numeric"
+      pattern="[0-9]*"
+      enterkeyhint="done"
+      autocomplete="off"
+      placeholder="–"
+      maxlength="3"
+      [value]="value() ?? ''"
+      [disabled]="isDisabled()"
+      (input)="type($event)"
+      (blur)="blur()"
+    />
+
+    <button
+      class="capacity-stepper__button"
+      type="button"
+      aria-label="Una persona más"
+      [disabled]="!canIncrease()"
+      (click)="step(1)"
+    >
+      <ion-icon name="add-outline" aria-hidden="true" />
+    </button>
+  </div>
+</div>

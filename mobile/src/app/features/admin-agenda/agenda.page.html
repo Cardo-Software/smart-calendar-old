@@ -1,0 +1,218 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>Agenda</ion-title>
+    <ion-buttons slot="end">
+      <ion-button
+        class="page-header__action"
+        aria-label="Agendar cita"
+        (click)="openCreate()"
+      >
+        <ion-icon slot="icon-only" name="add-outline" />
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="agenda-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        Agenda
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="agenda-page">
+    <section class="agenda-day">
+      <button
+        class="agenda-day__step"
+        type="button"
+        aria-label="Día anterior"
+        (click)="shiftDay(-1)"
+      >
+        <ion-icon name="chevron-back-outline" aria-hidden="true" />
+      </button>
+
+      <button class="agenda-day__label" type="button" (click)="openCalendar()">
+        <span class="agenda-day__date">{{ readableDate() }}</span>
+        @if (isToday()) {
+          <span class="agenda-day__badge">Hoy</span>
+        }
+      </button>
+
+      <button
+        class="agenda-day__step"
+        type="button"
+        aria-label="Día siguiente"
+        (click)="shiftDay(1)"
+      >
+        <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+      </button>
+    </section>
+
+    @if (!isToday()) {
+      <button class="agenda-page__today" type="button" (click)="goToToday()">
+        Volver a hoy
+      </button>
+    }
+
+    <section class="agenda-summary">
+      <span class="agenda-summary__item">
+        <span class="agenda-summary__label">Citas</span>
+        <span class="agenda-summary__count">{{ activeCount() }}</span>
+      </span>
+      <span class="agenda-summary__item agenda-summary__item--confirmed">
+        <span class="agenda-summary__label">Confirmadas</span>
+        <span class="agenda-summary__count">{{ confirmedCount() }}</span>
+      </span>
+      <span class="agenda-summary__item agenda-summary__item--pending">
+        <span class="agenda-summary__label">Pendientes</span>
+        <span class="agenda-summary__count">{{ pendingCount() }}</span>
+      </span>
+    </section>
+
+    @if (resources().length > 1) {
+      <ion-segment
+        class="agenda-filter"
+        scrollable="true"
+        [value]="filterValue()"
+        (ionChange)="changeResourceFilter($event)"
+      >
+        <ion-segment-button class="agenda-filter__option" [value]="allResources">
+          Todos
+        </ion-segment-button>
+        @for (resource of resources(); track resource.id) {
+          <ion-segment-button class="agenda-filter__option" [value]="resource.id">
+            {{ resource.name }}
+          </ion-segment-button>
+        }
+      </ion-segment>
+    }
+
+    @if (isLoading()) {
+      <app-skeleton [count]="4" variant="row" />
+    } @else if (appointments().length === 0) {
+      <app-empty-state
+        icon="calendar-outline"
+        heading="Nadie tiene citas este día"
+        message="Si alguien llama o pasa por el mostrador, apúntalo aquí."
+      >
+        <ion-button
+          class="agenda-page__empty-action"
+          fill="outline"
+          (click)="openCreate()"
+        >
+          <ion-icon slot="start" name="add-outline" aria-hidden="true" />
+          Agendar cita
+        </ion-button>
+      </app-empty-state>
+    } @else {
+      <ul class="agenda-list">
+        @for (appointment of appointments(); track appointment.id) {
+          <li class="agenda-list__item" animate.leave="agenda-list__item--leaving">
+            <app-agenda-card
+              [appointment]="appointment"
+              (opened)="openDetail($event)"
+            />
+          </li>
+        }
+      </ul>
+    }
+
+    @if (errorMessage(); as message) {
+      <ion-note class="agenda-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    }
+  </div>
+
+  <ion-modal
+    class="agenda-sheet"
+    [isOpen]="isCalendarOpen()"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="[0, 0.7]"
+    [expandToScroll]="false"
+    (didDismiss)="closeCalendar()"
+  >
+    <ng-template>
+      <ion-content class="agenda-sheet__content">
+        <ion-datetime
+          class="page-calendar agenda-sheet__calendar"
+          presentation="date"
+          locale="es-ES"
+          [firstDayOfWeek]="1"
+          [value]="date()"
+          (ionChange)="pickDate($event)"
+        />
+        <ion-button
+          class="agenda-sheet__close"
+          expand="block"
+          fill="clear"
+          (click)="closeCalendar()"
+        >
+          Listo
+        </ion-button>
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <!--
+    Las hojas de una cita se abren a dos tercios, como la de una mesa: la
+    agenda asoma detrás. Se pueden subir del todo.
+  -->
+  <ion-modal
+    class="agenda-sheet"
+    [isOpen]="selected() !== null"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="[0, 0.7, 1]"
+    [expandToScroll]="false"
+    (didDismiss)="closeDetail()"
+  >
+    <ng-template>
+      @if (selected(); as appointment) {
+        <app-appointment-detail
+          [appointment]="appointment"
+          [barbers]="resources()"
+          (done)="onAppointmentChanged($event)"
+          (notified)="toastMessage.set($event)"
+          (clientRequested)="onClientRequested($event)"
+          (closed)="closeDetail()"
+        />
+      }
+    </ng-template>
+  </ion-modal>
+
+  <ion-modal
+    class="agenda-sheet"
+    [isOpen]="isCreating()"
+    [initialBreakpoint]="0.7"
+    [breakpoints]="[0, 0.7, 1]"
+    [expandToScroll]="false"
+    (didDismiss)="closeCreate()"
+  >
+    <ng-template>
+      <ion-header class="page-header">
+        <ion-toolbar class="page-header__toolbar">
+          <ion-buttons slot="start">
+            <ion-button class="page-header__action" (click)="closeCreate()">
+              Cancelar
+            </ion-button>
+          </ion-buttons>
+          <ion-title>Nueva cita</ion-title>
+        </ion-toolbar>
+      </ion-header>
+
+      <ion-content class="agenda-sheet__content">
+        <app-new-appointment (created)="onCreated($event)" />
+      </ion-content>
+    </ng-template>
+  </ion-modal>
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2600"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

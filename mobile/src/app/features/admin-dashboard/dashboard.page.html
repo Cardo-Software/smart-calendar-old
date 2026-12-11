@@ -1,0 +1,260 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>{{ businessName() || 'Tu negocio' }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="dashboard-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        {{ businessName() || 'Tu negocio' }}
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="dashboard-page">
+    @if (isLoading()) {
+      <!-- La forma de lo que llega: enlace, contadores, cifras y próximas. -->
+      <div class="dashboard-page__skeleton" role="status">
+        <app-skeleton [count]="1" variant="row" />
+        <app-skeleton [count]="1" variant="row" />
+        <app-skeleton [count]="2" variant="tile" />
+        <app-skeleton [count]="3" variant="row" />
+        <span class="u-visually-hidden">Cargando tu panel</span>
+      </div>
+    } @else if (errorMessage(); as message) {
+      <ion-note class="dashboard-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    } @else if (summary(); as data) {
+      @if (bienvenida()) {
+        <p class="dashboard-page__welcome">¡Bienvenido, {{ ownerName() }}!</p>
+      }
+      <p class="dashboard-page__day">{{ readableDate() }}</p>
+
+      @if (isSetupPending()) {
+        <section class="setup-card">
+          <h2 class="setup-card__title">
+            <ion-icon name="alert-circle-outline" aria-hidden="true" />
+            Te falta poco para recibir reservas
+          </h2>
+          <ul class="setup-card__list">
+            @for (step of setupSteps(); track step.label) {
+              <li
+                class="setup-card__step"
+                [class.setup-card__step--done]="step.done"
+              >
+                <button
+                  class="setup-card__button"
+                  type="button"
+                  [disabled]="step.done"
+                  (click)="goTo(step.url)"
+                >
+                  <ion-icon
+                    class="setup-card__icon"
+                    [name]="step.done ? 'checkmark-circle' : 'ellipse-outline'"
+                    aria-hidden="true"
+                  />
+                  <span class="setup-card__label">{{ step.label }}</span>
+                  @if (!step.done) {
+                    <ion-icon name="chevron-forward-outline" aria-hidden="true" />
+                  }
+                </button>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (publicUrl(); as url) {
+        <section class="public-link" aria-labelledby="public-link-title">
+          <div class="public-link__head">
+            <span class="public-link__icon">
+              <ion-icon name="globe-outline" aria-hidden="true" />
+            </span>
+            <div class="public-link__text">
+              <h2 id="public-link-title" class="public-link__title">
+                Tu página de reservas
+              </h2>
+              <p class="public-link__hint">
+                Compártela: por aquí tus clientes ven tu negocio y reservan.
+              </p>
+            </div>
+          </div>
+
+          <a
+            class="public-link__url"
+            [href]="url"
+            target="_blank"
+            rel="noopener"
+          >
+            {{ url }}
+          </a>
+
+          <div class="public-link__actions">
+            <ion-button
+              class="public-link__action"
+              fill="outline"
+              size="small"
+              (click)="copyPublicUrl()"
+            >
+              <ion-icon slot="start" name="copy-outline" aria-hidden="true" />
+              Copiar
+            </ion-button>
+            @if (canShare) {
+              <ion-button
+                class="public-link__action"
+                fill="outline"
+                size="small"
+                (click)="sharePublicUrl()"
+              >
+                <ion-icon slot="start" name="share-outline" aria-hidden="true" />
+                Compartir
+              </ion-button>
+            }
+            <ion-button
+              class="public-link__action"
+              fill="clear"
+              size="small"
+              (click)="openClientPreview()"
+            >
+              <ion-icon slot="start" name="eye-outline" aria-hidden="true" />
+              Ver como cliente
+            </ion-button>
+          </div>
+        </section>
+      }
+
+      <section class="counters" aria-label="Reservas de hoy">
+        <div class="counters__item counters__item--total">
+          <span class="counters__value">{{ data.today.total }}</span>
+          <span class="counters__label">Hoy</span>
+        </div>
+        <div class="counters__item">
+          <span class="counters__value">{{ data.today.pending }}</span>
+          <span class="counters__label">Pendientes</span>
+        </div>
+        <div class="counters__item">
+          <span class="counters__value">{{ data.today.confirmed }}</span>
+          <span class="counters__label">Confirmadas</span>
+        </div>
+        <div class="counters__item">
+          <span class="counters__value">{{ data.today.completed }}</span>
+          <span class="counters__label">Atendidas</span>
+        </div>
+      </section>
+
+      <section class="tiles">
+        <div class="tiles__item">
+          <ion-icon name="calendar-outline" aria-hidden="true" />
+          <span class="tiles__value">{{ data.upcomingWeek }}</span>
+          <span class="tiles__label">Esta semana</span>
+        </div>
+        <div class="tiles__item">
+          <ion-icon name="people-outline" aria-hidden="true" />
+          <span class="tiles__value">{{ data.newClientsThisMonth }}</span>
+          <span class="tiles__label">Clientes nuevos</span>
+        </div>
+      </section>
+
+      <button
+        class="analytics-link"
+        type="button"
+        (click)="goTo('/admin/inicio/analitica')"
+      >
+        <span class="analytics-link__icon">
+          <ion-icon name="bar-chart-outline" aria-hidden="true" />
+        </span>
+        <span class="analytics-link__text">
+          <span class="analytics-link__title">Analítica</span>
+          <span class="analytics-link__hint">
+            Reservas, ocupación y horas pico
+          </span>
+        </span>
+        <ion-icon
+          class="analytics-link__chevron"
+          name="chevron-forward-outline"
+          aria-hidden="true"
+        />
+      </button>
+
+      @if (data.occupancy.length > 0) {
+        <section class="occupancy">
+          <h2 class="dashboard-page__heading">Ocupación de hoy</h2>
+          <ul class="occupancy__list">
+            @for (item of data.occupancy; track item.resourceId) {
+              <li class="occupancy__item">
+                <div class="occupancy__head">
+                  <span class="occupancy__name">{{ item.resourceName }}</span>
+                  <span class="occupancy__percent">
+                    @if (item.scheduledMinutes === 0) {
+                      Libra
+                    } @else {
+                      {{ occupancyPercent(item) }}%
+                    }
+                  </span>
+                </div>
+                <div
+                  class="occupancy__bar"
+                  role="progressbar"
+                  [attr.aria-valuenow]="occupancyPercent(item)"
+                  aria-valuemin="0"
+                  aria-valuemax="100"
+                  [attr.aria-label]="'Ocupación de ' + item.resourceName"
+                >
+                  <span
+                    class="occupancy__fill"
+                    [style.width.%]="occupancyPercent(item)"
+                  ></span>
+                </div>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      <section class="next-bookings">
+        <h2 class="dashboard-page__heading">Lo que viene</h2>
+        @if (data.nextBookings.length === 0) {
+          <app-empty-state
+            icon="calendar-outline"
+            heading="No hay reservas por delante"
+            message="Cuando entren, aparecerán aquí. Compartir tu página ayuda a que lleguen."
+          />
+        } @else {
+          <ul class="next-bookings__list">
+            @for (booking of data.nextBookings; track booking.id) {
+              <li class="next-bookings__item">
+                <button
+                  class="next-bookings__button"
+                  type="button"
+                  (click)="openBooking(booking.id)"
+                >
+                  <span class="next-bookings__when">
+                    {{ readableDateOf(booking.date) }} · {{ booking.startTime }}
+                  </span>
+                  <span class="next-bookings__who">
+                    {{ booking.client.name }} · {{ booking.service.name }}
+                  </span>
+                  <span class="next-bookings__where">
+                    {{ booking.resource.name }}
+                  </span>
+                  <app-status-tag [status]="booking.status" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    }
+  </div>
+
+  <ion-toast
+    [isOpen]="toastMessage() !== null"
+    [message]="toastMessage() ?? ''"
+    [duration]="2600"
+    position="bottom"
+    (didDismiss)="toastMessage.set(null)"
+  />
+</ion-content>

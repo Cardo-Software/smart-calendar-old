@@ -1,0 +1,100 @@
+@use "src/theme/tokens" as *;
+@use "src/theme/mixins" as *;
+
+.table-picker {
+  @include stack($spacing-sm);
+
+  &__zones {
+    @include segment;
+  }
+
+  &__zone {
+    @include segment-option;
+  }
+
+  &__empty {
+    @include card;
+
+    margin: 0;
+    padding: $spacing-md;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+    line-height: $line-height-md;
+  }
+
+  &__legend {
+    @include row($spacing-md);
+
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // La muestra de color va delante del texto, como en el plano.
+  &__key {
+    @include row($spacing-xs);
+
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+
+    &::before {
+      content: "";
+      width: 12px;
+      height: 12px;
+      border: 1px solid $color-separator;
+      border-radius: $radius-full;
+    }
+
+    &--free::before {
+      background: $color-action-primary-tint;
+      border-color: $color-action-primary;
+    }
+
+    &--chosen::before {
+      @include accent-fill;
+
+      border-color: $color-action-primary;
+    }
+
+    &--busy::before {
+      @include well;
+    }
+  }
+
+  &__label {
+    @include section-label;
+  }
+
+  &__list {
+    @include grouped-list;
+  }
+
+  &__item {
+    @include grouped-item;
+  }
+
+  &__option {
+    @include grouped-row;
+    @include tappable;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    cursor: pointer;
+
+    &--chosen {
+      color: $color-action-primary;
+      font-weight: $font-weight-semibold;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__for-me {
+    --color: #{$color-action-primary};
+
+    font-weight: $font-weight-semibold;
+  }
+}

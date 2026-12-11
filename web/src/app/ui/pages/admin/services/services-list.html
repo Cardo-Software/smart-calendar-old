@@ -1,0 +1,209 @@
+<app-page-header
+  title="Servicios"
+  subtitle="Lo que tus clientes pueden reservar, con duración y precio."
+>
+  <p-button label="Nuevo servicio" icon="pi pi-plus" (onClick)="openCreate()" />
+</app-page-header>
+
+@if (!catalog.loaded() && catalog.loading()) {
+  <app-skeleton [count]="4" height="4.5rem" />
+} @else if (catalog.failed()) {
+  <app-empty-state icon="pi pi-exclamation-triangle" title="Algo salió mal">
+    <p-button label="Reintentar" [outlined]="true" (onClick)="catalog.invalidate()" />
+  </app-empty-state>
+} @else if ((catalog.services() ?? []).length === 0) {
+  <app-empty-state
+    icon="pi pi-list-check"
+    title="Aún no tienes servicios"
+    description="La duración define cada cuánto se ofrecen horas en tu agenda."
+  >
+    <p-button label="Nuevo servicio" icon="pi pi-plus" (onClick)="openCreate()" />
+  </app-empty-state>
+} @else {
+  <ul class="list-grid sc-stagger">
+    @for (service of catalog.services(); track service.id) {
+      <li class="sc-card sc-enter flex flex-col gap-3 p-4" animate.leave="sc-leave">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <p class="text-ink-500 truncate font-semibold">{{ service.name }}</p>
+            <p class="text-ink-300 text-xs">
+              {{ service.durationMinutes }} min ·
+              @if (service.price !== null) {
+                {{ service.price | currency: 'MXN' : 'symbol-narrow' : '1.0-2' }}
+              } @else {
+                Sin costo
+              }
+            </p>
+          </div>
+          <div class="flex shrink-0 gap-1">
+            <p-button
+              icon="pi pi-pencil"
+              [text]="true"
+              size="small"
+              ariaLabel="Editar"
+              (onClick)="openEdit(service)"
+            />
+            <p-button
+              icon="pi pi-trash"
+              [text]="true"
+              size="small"
+              severity="danger"
+              ariaLabel="Eliminar"
+              (onClick)="archive(service)"
+            />
+          </div>
+        </div>
+        <p class="text-ink-300 text-xs">
+          <span class="font-medium">{{ labelMany() }}:</span>
+          @if (service.resourceIds.length === 0) {
+            <span class="text-amber-700">Sin asignar: no se puede reservar todavía</span>
+          } @else {
+            {{ resourceNames(service) }}
+          }
+        </p>
+        @if (loyaltyEnabled() && service.loyaltyVisits) {
+          <p class="text-primary-700 flex items-center gap-1.5 text-xs font-medium">
+            <i class="pi pi-gift text-xs" aria-hidden="true"></i>
+            Cada {{ service.loyaltyVisits }} visitas, la {{ service.loyaltyVisits + 1 }}ª gratis
+          </p>
+        }
+      </li>
+    }
+  </ul>
+}
+
+<p-dialog
+  [visible]="dialogOpen()"
+  (visibleChange)="dialogOpen.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [dismissableMask]="true"
+  [header]="editing() ? 'Editar servicio' : 'Nuevo servicio'"
+  [style]="{ width: '28rem' }"
+  [breakpoints]="{ '640px': '94vw' }"
+>
+  <form class="flex flex-col gap-4" (ngSubmit)="submit()">
+    <div class="flex flex-col gap-1.5">
+      <label for="svc-name">Nombre</label>
+      <input
+        pInputText
+        id="svc-name"
+        name="name"
+        class="w-full"
+        maxlength="120"
+        [ngModel]="name()"
+        (ngModelChange)="name.set($event)"
+      />
+    </div>
+    <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div class="flex flex-col gap-1.5">
+        <label for="svc-duration">Duración (min)</label>
+        <p-inputnumber
+          inputId="svc-duration"
+          name="duration"
+          [ngModel]="duration()"
+          (ngModelChange)="duration.set($event)"
+          [min]="5"
+          [max]="480"
+          [step]="5"
+          [showButtons]="true"
+          styleClass="w-full"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label for="svc-price">Precio (opcional)</label>
+        <p-inputnumber
+          inputId="svc-price"
+          name="price"
+          [ngModel]="price()"
+          (ngModelChange)="price.set($event)"
+          mode="currency"
+          currency="MXN"
+          locale="es-MX"
+          [min]="0"
+          styleClass="w-full"
+        />
+      </div>
+    </div>
+    <div class="flex flex-col gap-2">
+      <span class="sc-label">{{ labelMany() }} que lo ofrecen</span>
+      @if ((catalog.resources() ?? []).length === 0) {
+        <p class="text-ink-300 text-xs">Aún no tienes recursos; podrás asignarlos después.</p>
+      }
+      <div class="flex flex-wrap gap-2">
+        @for (resource of catalog.resources(); track resource.id) {
+          <label
+            [for]="'r-' + resource.id"
+            class="sc-choice"
+            [class.sc-choice-active]="resourceIds().includes(resource.id)"
+          >
+            <p-checkbox
+              [binary]="true"
+              [inputId]="'r-' + resource.id"
+              [ngModel]="resourceIds().includes(resource.id)"
+              (ngModelChange)="toggleResource(resource.id, $event)"
+              name="r-{{ resource.id }}"
+            />
+            {{ resource.name }}
+          </label>
+        }
+      </div>
+    </div>
+    @if (loyaltyEnabled()) {
+      <div class="border-line flex flex-col gap-2 rounded-xl border p-3">
+        <label for="svc-loyalty" class="flex cursor-pointer items-center gap-2">
+          <p-checkbox
+            [binary]="true"
+            inputId="svc-loyalty"
+            name="loyaltyOn"
+            [ngModel]="loyaltyOn()"
+            (ngModelChange)="loyaltyOn.set($event)"
+          />
+          <span class="font-medium">Tarjeta de sellos</span>
+        </label>
+        @if (loyaltyOn()) {
+          <div class="flex flex-wrap items-center gap-2 text-sm">
+            <span>Cada</span>
+            <p-inputnumber
+              inputId="svc-loyalty-visits"
+              name="loyaltyVisits"
+              [ngModel]="loyaltyVisits()"
+              (ngModelChange)="loyaltyVisits.set($event)"
+              [min]="loyaltyMin"
+              [max]="loyaltyMax"
+              [showButtons]="true"
+              buttonLayout="horizontal"
+              incrementButtonIcon="pi pi-plus"
+              decrementButtonIcon="pi pi-minus"
+              ariaLabel="Visitas para ganar la gratis"
+              styleClass="w-36"
+              inputStyleClass="w-full text-center"
+            />
+            <span>
+              @if (loyaltyVisits(); as visits) {
+                visitas, la {{ visits + 1 }}ª gratis.
+              } @else {
+                visitas, la siguiente gratis.
+              }
+            </span>
+          </div>
+          <p class="text-ink-300 text-xs">
+            Cuenta sólo las citas que marques como atendidas, desde que la actives. Si la apagas,
+            tus clientes conservan sus sellos para cuando la vuelvas a encender.
+          </p>
+        } @else {
+          <p class="text-ink-300 text-xs">
+            Premia a quien vuelve: por ejemplo, cada 5 cortes, el 6º gratis.
+          </p>
+        }
+      </div>
+    }
+    @if (errorKey(); as key) {
+      <p-message severity="error" [text]="key" />
+    }
+    <div class="flex justify-end gap-2">
+      <p-button type="button" label="Cancelar" [text]="true" (onClick)="dialogOpen.set(false)" />
+      <p-button type="submit" label="Guardar" [disabled]="!canSubmit()" [loading]="busy()" />
+    </div>
+  </form>
+</p-dialog>

@@ -1,0 +1,169 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.analytics-page {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__range {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__heading {
+    @include section-label;
+  }
+
+  &__note {
+    @include row($spacing-xs);
+
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+
+  &__error {
+    @include danger-notice;
+  }
+
+  &__skeleton {
+    @include stack($spacing-lg);
+  }
+}
+
+.analytics-period {
+  @include segment;
+
+  &__option {
+    @include segment-option;
+  }
+}
+
+.analytics-section {
+  @include stack($spacing-sm);
+  @include enter;
+
+  &__card {
+    @include card;
+
+    padding: $spacing-md;
+  }
+}
+
+// Dos por fila: en un teléfono es lo que cabe sin partir las cifras.
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: $spacing-sm;
+
+  @include enter;
+
+  &__item {
+    @include card;
+    @include stack($spacing-2xs);
+
+    padding: $spacing-md;
+  }
+
+  &__label {
+    @include truncate;
+
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-medium;
+  }
+
+  &__value {
+    color: $color-text-primary;
+    font-size: $font-size-xl;
+    font-weight: $font-weight-bold;
+    font-variant-numeric: tabular-nums;
+    line-height: $line-height-sm;
+  }
+
+  &__change {
+    @include row($spacing-2xs);
+
+    align-self: flex-start;
+    padding: 0 $spacing-xs;
+    border-radius: $radius-sm;
+    font-size: $font-size-xs;
+    font-weight: $font-weight-semibold;
+    font-variant-numeric: tabular-nums;
+
+    &--good {
+      background: rgb(#{$color-success-rgb} / 12%);
+      color: $color-success;
+    }
+
+    &--bad {
+      background: rgb(#{$color-danger-rgb} / 12%);
+      color: $color-danger;
+    }
+
+    &--flat {
+      background: $color-fill;
+      color: $color-text-secondary;
+    }
+  }
+
+  &__hint {
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}
+
+.ranking {
+  @include card;
+  @include stack($spacing-md);
+
+  margin: 0;
+  padding: $spacing-md;
+  list-style: none;
+
+  &__item {
+    @include stack($spacing-xs);
+  }
+
+  &__head {
+    @include row($spacing-sm);
+
+    justify-content: space-between;
+    font-size: $font-size-sm;
+  }
+
+  &__name {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-weight: $font-weight-medium;
+  }
+
+  &__figure {
+    flex-shrink: 0;
+    color: $color-text-secondary;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &__bar {
+    height: 6px;
+    background: $color-fill;
+    border-radius: $radius-full;
+    overflow: hidden;
+  }
+
+  &__fill {
+    display: block;
+    height: 100%;
+    background: $color-action-primary;
+    border-radius: $radius-full;
+  }
+
+  &__stats {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-xs;
+  }
+}

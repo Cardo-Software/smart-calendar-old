@@ -1,0 +1,73 @@
+<ion-tabs class="tab-shell">
+  <ion-tab-bar class="tab-bar" slot="bottom">
+    <ion-tab-button class="tab-bar__button" tab="inicio">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="grid-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="grid"
+        aria-hidden="true"
+      />
+      <ion-label>Inicio</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="agenda">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="calendar-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="calendar"
+        aria-hidden="true"
+      />
+      <ion-label>Agenda</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="recursos">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        [name]="vertical().icon"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        [name]="vertical().iconSelected"
+        aria-hidden="true"
+      />
+      <ion-label>{{ vertical().resourceMany }}</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="clientes">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="people-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="people"
+        aria-hidden="true"
+      />
+      <ion-label>Clientes</ion-label>
+    </ion-tab-button>
+
+    <ion-tab-button class="tab-bar__button" tab="negocio">
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--idle"
+        name="storefront-outline"
+        aria-hidden="true"
+      />
+      <ion-icon
+        class="tab-bar__icon tab-bar__icon--selected"
+        name="storefront"
+        aria-hidden="true"
+      />
+      <ion-label>Negocio</ion-label>
+    </ion-tab-button>
+  </ion-tab-bar>
+</ion-tabs>

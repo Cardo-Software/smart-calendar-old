@@ -1,0 +1,27 @@
+// Las pocas utilidades permitidas. Todas con prefijo u-, todas de un solo
+// propósito. Si una clase necesita un segundo estilo, deja de ser utilidad y
+// pasa a ser un bloque BEM del componente.
+
+@use 'tokens' as *;
+
+.u-text-center {
+  text-align: center;
+}
+
+.u-text-truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Oculta visualmente pero sigue estando para el lector de pantalla.
+.u-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

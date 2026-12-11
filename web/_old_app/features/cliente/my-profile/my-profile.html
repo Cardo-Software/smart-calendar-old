@@ -1,0 +1,75 @@
+<div class="neu-card mx-auto w-full max-w-lg rounded-2xl p-4 md:p-6">
+  <h1 class="text-brand-navy-500 mb-4 flex items-center gap-2 text-xl font-semibold">
+    <span class="bg-primary-50 text-primary-600 flex h-9 w-9 items-center justify-center rounded-full">
+      <i class="pi pi-user text-base"></i>
+    </span>
+    Mi perfil
+  </h1>
+
+  @if (loading()) {
+    <app-skeleton-form [fields]="3" />
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="submit()" class="flex flex-col gap-4">
+      <div class="flex flex-col gap-2">
+        <label for="my-name">Nombre</label>
+        <input id="my-name" type="text" pInputText formControlName="name" class="w-full" />
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="my-phone" class="font-medium">Teléfono</label>
+        <div class="flex gap-2">
+          <p-select
+            formControlName="dialCode"
+            [options]="dialCodes"
+            optionLabel="label"
+            optionValue="value"
+            styleClass="w-28 shrink-0 sm:w-32 [&_.p-select-label]:px-2 sm:[&_.p-select-label]:px-4"
+          />
+          <p-inputmask
+            inputId="my-phone"
+            formControlName="phone"
+            mask="99 99 99 9999"
+            [unmask]="true"
+            placeholder="66 92 76 3493"
+            styleClass="w-full"
+            class="flex-1"
+          />
+        </div>
+        <p class="text-brand-navy-300 m-0 text-xs">
+          Es tu canal de contacto por WhatsApp: asegúrate de que sea correcto.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <label for="my-email" class="font-medium">
+          Correo <span class="text-brand-navy-300 font-normal">(opcional)</span>
+        </label>
+        <input
+          id="my-email"
+          type="email"
+          pInputText
+          formControlName="email"
+          autocomplete="email"
+          placeholder="tucorreo@ejemplo.com"
+          class="w-full"
+        />
+        @if (form.controls.email.invalid && form.controls.email.touched) {
+          <p class="m-0 text-xs text-red-500">Escribe un correo válido.</p>
+        } @else {
+          <p class="text-brand-navy-300 m-0 text-xs">
+            Te avisamos aquí si confirman, reagendan o cancelan tu cita.
+          </p>
+        }
+      </div>
+
+      <p-button
+        type="submit"
+        label="Guardar"
+        [loading]="saving()"
+        [disabled]="form.invalid"
+        class="self-center"
+        styleClass="w-fit"
+      />
+    </form>
+  }
+</div>

@@ -1,0 +1,334 @@
+<ion-content class="auth-page__content">
+  <div class="auth-page">
+    <header class="auth-brand">
+      <span class="auth-brand__mark">
+        <ion-icon name="storefront-outline" aria-hidden="true" />
+      </span>
+      <span class="auth-brand__name">Crea tu negocio</span>
+    </header>
+
+    @if (sentTo(); as sentEmail) {
+      <section class="auth-card">
+        <app-otp-step
+          [email]="sentEmail"
+          (verified)="onVerified()"
+        />
+        <p class="auth-card__alternative">
+          <button
+            class="auth-card__link auth-card__link--button"
+            type="button"
+            (click)="backToAccount()"
+          >
+            Corregir el correo
+          </button>
+        </p>
+      </section>
+    } @else {
+      <ol class="signup-progress" aria-label="Pasos del alta">
+        @for (item of steps; track item) {
+          <li
+            class="signup-progress__step"
+            [class.signup-progress__step--reached]="step() >= item"
+          >
+            <button
+              class="signup-progress__button"
+              type="button"
+              [disabled]="item === step() || !canReach(item)"
+              [attr.aria-current]="step() === item ? 'step' : null"
+              (click)="goTo(item)"
+            >
+              <span
+                class="signup-progress__number"
+                [class.signup-progress__number--reached]="step() >= item"
+              >
+                {{ item }}
+              </span>
+              <span class="signup-progress__label">{{ stepLabels[item] }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+
+      <section class="auth-card">
+        @switch (step()) {
+          @case (1) {
+            <h1 class="auth-card__title">¿Qué tipo de negocio tienes?</h1>
+            <p class="auth-card__subtitle">
+              Con esto adaptamos el vocabulario y las opciones: profesionales o
+              mesas, portafolio, comensales.
+            </p>
+
+            <ul class="signup-verticals">
+              @for (vertical of verticals; track vertical.type) {
+                <li>
+                  <button
+                    class="signup-verticals__option"
+                    type="button"
+                    [class.signup-verticals__option--selected]="
+                      businessType() === vertical.type
+                    "
+                    [attr.aria-pressed]="businessType() === vertical.type"
+                    (click)="pickType(vertical)"
+                  >
+                    <span class="signup-verticals__icon">
+                      <ion-icon [name]="vertical.icon" aria-hidden="true" />
+                    </span>
+                    <span class="signup-verticals__text">
+                      <span class="signup-verticals__name">
+                        {{ vertical.name }}
+                      </span>
+                      <span class="signup-verticals__hint">
+                        {{ vertical.hint }}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              }
+            </ul>
+
+            <ion-button
+              class="auth-form__submit"
+              expand="block"
+              [disabled]="!businessType()"
+              (click)="continueFromType()"
+            >
+              Continuar
+            </ion-button>
+
+            <button class="signup-back" type="button" (click)="leave()">
+              <ion-icon name="arrow-back-outline" aria-hidden="true" />
+              Volver
+            </button>
+          }
+
+          @case (2) {
+            <h1 class="auth-card__title">Cuéntanos de tu negocio</h1>
+            <p class="auth-card__subtitle">
+              {{ selectedVertical()?.name }} · Podrás cambiar todo esto después
+              desde el panel.
+            </p>
+
+            <form
+              class="auth-form"
+              [formGroup]="businessForm"
+              (ngSubmit)="continueToAccount()"
+            >
+              <div class="auth-form__field">
+                <ion-input
+                  class="auth-form__input"
+                  formControlName="businessName"
+                  labelPlacement="stacked"
+                  type="text"
+                  autocapitalize="words"
+                  maxlength="120"
+                  enterkeyhint="next"
+                  (keydown.enter)="focusNext(slugInput, $event)"
+                >
+                  <span class="field-label" slot="label">Nombre del negocio</span>
+                </ion-input>
+              </div>
+              @if (
+                businessForm.controls.businessName.invalid &&
+                businessForm.controls.businessName.touched
+              ) {
+                <small class="auth-form__hint auth-form__hint--error">
+                  Escribe al menos 2 caracteres.
+                </small>
+              }
+
+              <div class="auth-form__field">
+                <ion-input
+                  #slugInput
+                  class="auth-form__input"
+                  formControlName="slug"
+                  labelPlacement="stacked"
+                  type="text"
+                  autocapitalize="off"
+                  autocomplete="off"
+                  spellcheck="false"
+                  maxlength="60"
+                  enterkeyhint="next"
+                  (ionInput)="onSlugInput($event.detail.value)"
+                >
+                  <span class="field-label" slot="label">Dirección pública</span>
+                  <span class="signup-slug__prefix" slot="start">/n/</span>
+                </ion-input>
+              </div>
+              @if (isSlugTaken()) {
+                <small class="auth-form__hint auth-form__hint--error">
+                  Esa dirección ya está en uso. Elige otra.
+                </small>
+              } @else if (
+                businessForm.controls.slug.invalid &&
+                businessForm.controls.slug.touched
+              ) {
+                <small class="auth-form__hint auth-form__hint--error">
+                  Sólo minúsculas, números y guiones.
+                </small>
+              } @else {
+                <small class="auth-form__hint">
+                  Tus clientes reservarán en
+                  <span class="signup-slug__preview">{{ publicUrlPreview() }}</span>
+                </small>
+              }
+
+              <div class="auth-form__field">
+                <ion-select
+                  class="signup-select"
+                  formControlName="timezone"
+                  labelPlacement="stacked"
+                  interface="action-sheet"
+                  [interfaceOptions]="{ header: 'Zona horaria' }"
+                >
+                  <span class="field-label" slot="label">Zona horaria</span>
+                  @for (zone of timezones; track zone.value) {
+                    <ion-select-option [value]="zone.value">
+                      {{ zone.label }}
+                    </ion-select-option>
+                  }
+                </ion-select>
+              </div>
+
+              <div class="auth-form__field">
+                <ion-input
+                  class="auth-form__input"
+                  formControlName="phone"
+                  labelPlacement="stacked"
+                  type="tel"
+                  inputmode="tel"
+                  autocomplete="tel"
+                  enterkeyhint="next"
+                >
+                  <span class="field-label" slot="label">Teléfono (opcional)</span>
+                </ion-input>
+              </div>
+              @if (
+                businessForm.controls.phone.invalid &&
+                businessForm.controls.phone.touched
+              ) {
+                <small class="auth-form__hint auth-form__hint--error">
+                  De 8 a 15 dígitos, con + opcional.
+                </small>
+              }
+
+              <div class="auth-form__field">
+                <ion-input
+                  class="auth-form__input"
+                  formControlName="address"
+                  labelPlacement="stacked"
+                  type="text"
+                  autocomplete="street-address"
+                  maxlength="255"
+                  enterkeyhint="done"
+                >
+                  <span class="field-label" slot="label">Dirección (opcional)</span>
+                </ion-input>
+              </div>
+
+              <ion-button class="auth-form__submit" type="submit" expand="block">
+                Continuar
+              </ion-button>
+            </form>
+
+            <button class="signup-back" type="button" (click)="back()">
+              <ion-icon name="arrow-back-outline" aria-hidden="true" />
+              Cambiar el giro
+            </button>
+          }
+
+          @case (3) {
+            <h1 class="auth-card__title">Crea tu cuenta de dueño</h1>
+            <p class="auth-card__subtitle">
+              Con ella entras al panel y administras tu negocio.
+            </p>
+
+            <form
+              class="auth-form"
+              [formGroup]="accountForm"
+              (ngSubmit)="submit()"
+            >
+              <div class="auth-form__field">
+                <ion-input
+                  class="auth-form__input"
+                  formControlName="ownerName"
+                  labelPlacement="stacked"
+                  type="text"
+                  autocomplete="name"
+                  autocapitalize="words"
+                  maxlength="120"
+                  enterkeyhint="next"
+                  (keydown.enter)="focusNext(emailInput, $event)"
+                >
+                  <span class="field-label" slot="label">Tu nombre</span>
+                </ion-input>
+              </div>
+
+              <div class="auth-form__field">
+                <ion-input
+                  #emailInput
+                  class="auth-form__input"
+                  formControlName="email"
+                  labelPlacement="stacked"
+                  type="email"
+                  inputmode="email"
+                  autocomplete="email"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  enterkeyhint="done"
+                >
+                  <span class="field-label" slot="label">Correo electrónico</span>
+                </ion-input>
+              </div>
+              @if (
+                accountForm.controls.email.invalid &&
+                accountForm.controls.email.touched
+              ) {
+                <small class="auth-form__hint auth-form__hint--error">
+                  Escribe un correo válido.
+                </small>
+              }
+
+              <small class="auth-form__hint">
+                Con él entras: te mandamos un código para confirmarlo.
+              </small>
+
+              @if (errorMessage(); as message) {
+                <ion-note class="auth-form__error" role="alert" color="danger">
+                  {{ message }}
+                </ion-note>
+              }
+
+              <ion-button
+                class="auth-form__submit"
+                type="submit"
+                expand="block"
+                [disabled]="isSubmitting()"
+              >
+                @if (isSubmitting()) {
+                  <ion-spinner name="crescent" />
+                } @else {
+                  Crear mi negocio
+                }
+              </ion-button>
+            </form>
+
+            <button
+              class="signup-back"
+              type="button"
+              [disabled]="isSubmitting()"
+              (click)="back()"
+            >
+              <ion-icon name="arrow-back-outline" aria-hidden="true" />
+              Volver a los datos del negocio
+            </button>
+          }
+        }
+
+        <p class="auth-card__alternative">
+          ¿Ya tienes cuenta?
+          <a class="auth-card__link" routerLink="/login">Inicia sesión</a>
+        </p>
+      </section>
+    }
+  </div>
+</ion-content>

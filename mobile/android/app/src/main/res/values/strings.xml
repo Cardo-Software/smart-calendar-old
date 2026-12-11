@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">SmartCalendar</string>
+    <string name="title_activity_main">SmartCalendar</string>
+    <string name="package_name">lol.smartcalendar.app</string>
+    <string name="custom_url_scheme">lol.smartcalendar.app</string>
+</resources>

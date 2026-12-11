@@ -1,0 +1,159 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-buttons slot="start">
+      <ion-button class="page-header__action" (click)="closed.emit()">
+        Cancelar
+      </ion-button>
+    </ion-buttons>
+    <ion-title>{{ title() }}</ion-title>
+    @if (isOwner() && !loadErrorMessage()) {
+      <ion-buttons slot="end">
+        <ion-button
+          class="page-header__action page-header__save"
+          strong
+          [disabled]="!canSave()"
+          [attr.aria-busy]="isSaving() || null"
+          (click)="save()"
+        >
+          <!-- La palabra sigue ocupando su sitio: el botón no cambia de ancho. -->
+          <span
+            class="page-header__save-label"
+            [class.page-header__save-label--hidden]="isSaving()"
+          >
+            Guardar
+          </span>
+          @if (isSaving()) {
+            <ion-spinner class="page-header__save-spinner" name="crescent" />
+            <span class="u-visually-hidden">Guardando</span>
+          }
+        </ion-button>
+      </ion-buttons>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="table-sheet__content">
+  <div class="table-sheet">
+    @if (isLoading()) {
+      <app-skeleton [count]="4" />
+    } @else if (loadErrorMessage(); as message) {
+      <!-- Sin la mesa no hay nada que guardar ni dar de baja: sólo el error. -->
+      <ion-note class="table-sheet__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    } @else {
+      <form class="table-sheet__form" [formGroup]="form" (ngSubmit)="save()">
+        <div class="table-sheet__field">
+          <ion-input
+            class="table-sheet__input"
+            formControlName="name"
+            labelPlacement="stacked"
+            type="text"
+            autocapitalize="words"
+            enterkeyhint="next"
+          >
+            <span class="field-label" slot="label">Nombre</span>
+          </ion-input>
+        </div>
+
+        <app-capacity-stepper
+          formControlName="capacity"
+          inputId="table-sheet-capacity"
+        />
+      </form>
+
+      <section class="table-sheet__section">
+        <h2 class="table-sheet__label">Zona (opcional)</h2>
+        <app-zone-picker
+          [zones]="zones()"
+          [disabled]="!isOwner()"
+          [zoneId]="zoneId()"
+          (zoneIdChange)="zoneId.set($event)"
+          (created)="addZone($event)"
+        />
+      </section>
+
+      <section class="table-sheet__section">
+        <h2 class="table-sheet__label">Qué ofrece</h2>
+        @if (catalogue().length === 0) {
+          <p class="table-sheet__empty">
+            El catálogo está vacío. Crea servicios en Negocio para decir cuáles
+            se reservan en esta mesa.
+          </p>
+        } @else {
+          <ul class="table-sheet__chips">
+            @for (service of catalogue(); track service.id) {
+              <li>
+                <button
+                  class="table-sheet__chip"
+                  type="button"
+                  [class.table-sheet__chip--on]="isOffered(service.id)"
+                  [attr.aria-pressed]="isOffered(service.id)"
+                  [disabled]="!isOwner()"
+                  (click)="toggleOffered(service.id)"
+                >
+                  <span class="table-sheet__chip-name">{{ service.name }}</span>
+                  <span class="table-sheet__chip-meta">
+                    {{ service.durationMinutes }} min
+                    @if (service.price !== null) {
+                      · {{ formatPrice(service.price) }}
+                    }
+                  </span>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      <section class="table-sheet__section">
+        <h2 class="table-sheet__label">Horario</h2>
+        <button
+          class="table-sheet__hours"
+          type="button"
+          (click)="openHours.emit()"
+        >
+          <span class="table-sheet__hours-tile">
+            <ion-icon name="time-outline" aria-hidden="true" />
+          </span>
+          <span class="table-sheet__hours-text">
+            <span class="table-sheet__hours-name">{{ hoursOwner() }}</span>
+            <span class="table-sheet__hours-summary">{{ hours() }}</span>
+          </span>
+          <ion-icon
+            class="table-sheet__hours-chevron"
+            name="chevron-forward-outline"
+            aria-hidden="true"
+          />
+        </button>
+      </section>
+
+      @if (errorMessage(); as message) {
+        <ion-note class="table-sheet__error" role="alert" color="danger">
+          {{ message }}
+        </ion-note>
+      }
+
+      @if (isOwner()) {
+        <ion-button
+          class="table-sheet__archive"
+          expand="block"
+          fill="clear"
+          color="danger"
+          [disabled]="isArchiving()"
+          (click)="isArchiveAlertOpen.set(true)"
+        >
+          Dar de baja la mesa
+        </ion-button>
+      }
+    }
+  </div>
+
+  <ion-alert
+    [isOpen]="isArchiveAlertOpen()"
+    [header]="'¿Dar de baja ' + title() + '?'"
+    message="Deja de ofrecerse en las reservas. Sus reservas pasadas se conservan."
+    [buttons]="archiveButtons"
+    (didDismiss)="isArchiveAlertOpen.set(false)"
+  />
+</ion-content>

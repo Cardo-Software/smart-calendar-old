@@ -1,0 +1,74 @@
+<ion-header class="page-header">
+  <ion-toolbar class="page-header__toolbar">
+    <ion-title>{{ vertical().resourceMany }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="barbers-page__content page-content">
+  <ion-header class="page-header" collapse="condense">
+    <ion-toolbar class="page-header__large">
+      <ion-title class="page-header__large-title" size="large">
+        {{ vertical().resourceMany }}
+      </ion-title>
+    </ion-toolbar>
+  </ion-header>
+
+  <div class="barbers-page">
+    <p class="barbers-page__lead">
+      Toca una tarjeta para ver su ficha y agendar.
+    </p>
+
+    @if (isLoading()) {
+      <app-skeleton [count]="4" variant="row" />
+    } @else if (errorMessage(); as message) {
+      <ion-note class="barbers-page__error" role="alert" color="danger">
+        {{ message }}
+      </ion-note>
+    } @else if (barbers().length === 0) {
+      <app-empty-state
+        [icon]="vertical().icon"
+        [heading]="
+          'Aún no hay ' + vertical().resourceMany.toLowerCase() + ' disponibles'
+        "
+        message="Vuelve a mirar en un rato: el negocio todavía está preparando su lista."
+      />
+    } @else {
+      <ul class="barbers-grid">
+        @for (barber of barbers(); track barber.id) {
+          <li class="barbers-grid__cell">
+            <button
+              class="barber-tile"
+              type="button"
+              (click)="openPortfolio(barber.id)"
+            >
+              @if (barber.photo; as photo) {
+                <img class="barber-tile__photo" [src]="photo" alt="" />
+              } @else {
+                <span class="barber-tile__photo barber-tile__photo--empty">
+                  {{ initial(barber.name) }}
+                </span>
+              }
+
+              <span class="barber-tile__name">{{ barber.name }}</span>
+              <span class="barber-tile__specialty">
+                {{ barber.zone || barber.description || vertical().resourceOne }}
+              </span>
+
+              @if (!hasCheckedAvailability(barber.id)) {
+                <span class="barber-tile__slot barber-tile__slot--searching">
+                  Buscando horario…
+                </span>
+              } @else if (nextAvailableLabel(barber.id); as label) {
+                <span class="barber-tile__slot">{{ label }}</span>
+              } @else {
+                <span class="barber-tile__slot barber-tile__slot--none">
+                  Sin huecos próximos
+                </span>
+              }
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+</ion-content>

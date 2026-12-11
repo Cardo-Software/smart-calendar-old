@@ -1,0 +1,61 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.service-picker {
+  @include grouped-list;
+
+  &__item,
+  &__empty {
+    @include grouped-item;
+  }
+
+  &__button {
+    @include row($spacing-md);
+
+    justify-content: space-between;
+    cursor: pointer;
+
+    @include grouped-row;
+    @include tappable;
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  // Nombre y duración a la izquierda; el costo, que es lo que el cliente
+  // compara de un vistazo, se queda solo en la derecha.
+  &__info {
+    @include stack($spacing-2xs);
+
+    flex: 1;
+    min-width: 0;
+  }
+
+  &__name {
+    @include truncate;
+
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__duration {
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__price {
+    flex: none;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-variant-numeric: tabular-nums;
+  }
+
+  // La marca de iOS de lo elegido en una lista: sólo el color del giro.
+  &__check {
+    flex: none;
+    color: $color-action-primary;
+    font-size: $font-size-lg;
+  }
+}

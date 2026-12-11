@@ -1,0 +1,156 @@
+@use 'src/theme/tokens' as *;
+@use 'src/theme/mixins' as *;
+
+.resource-editor {
+  @include stack($spacing-lg);
+
+  padding: $spacing-md;
+
+  &__content {
+    --background: #{$color-surface};
+  }
+
+  &__error {
+    @include danger-notice;
+
+    text-align: center;
+  }
+}
+
+.resource-avatar {
+  @include stack($spacing-sm);
+
+  align-items: center;
+
+  &__photo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+
+    @include card;
+
+    &--empty {
+      background: $color-surface-tint;
+      color: $color-action-primary;
+      font-size: $font-size-xl;
+      font-weight: $font-weight-bold;
+    }
+  }
+
+  // El campo de archivo va oculto dentro de la etiqueta: pulsar la etiqueta
+  // abre el selector del sistema, y así el control se ve como un botón más.
+  &__upload {
+    @include row($spacing-sm);
+
+    min-height: $touch-target-min;
+    padding: $spacing-xs $spacing-md;
+    border-radius: $radius-full;
+    color: $color-action-primary;
+    font-size: $font-size-sm;
+    cursor: pointer;
+
+    @include raised;
+    @include tappable;
+
+    &:focus-within {
+      @include focus-ring;
+    }
+  }
+
+  &__upload-text {
+    font-weight: $font-weight-medium;
+  }
+}
+
+.resource-form {
+  @include stack($spacing-md);
+
+  &__field {
+    @include field;
+  }
+
+  &__input {
+    --background: transparent;
+    --color: #{$color-text-primary};
+    --placeholder-color: #{$color-text-muted};
+    --padding-start: #{$spacing-sm};
+    --padding-end: #{$spacing-sm};
+
+    @include text-caret;
+    @include labelled-field;
+
+    min-height: $touch-target-min;
+  }
+
+  &__submit {
+    @include cta;
+  }
+}
+
+
+// Qué servicios del catálogo da este recurso. Se marca y se desmarca, así
+// que son botones: en el teléfono una casilla se falla más que un chip.
+.offered {
+  @include stack($spacing-sm);
+
+  &__title {
+    margin: 0;
+    color: $color-text-primary;
+    font-size: $font-size-md;
+    font-weight: $font-weight-semibold;
+  }
+
+  &__empty {
+    margin: 0;
+    color: $color-text-secondary;
+    font-size: $font-size-sm;
+  }
+
+  &__list {
+    @include row($spacing-sm);
+
+    flex-wrap: wrap;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  // En reposo, blanco con su canto sobre el gris del fondo; elegido, en el
+  // color del giro.
+  &__chip {
+    @include stack($spacing-2xs);
+    @include raised;
+
+    min-height: $touch-target-min;
+    padding: $spacing-sm $spacing-md;
+    color: $color-text-secondary;
+    text-align: left;
+    cursor: pointer;
+
+    &--on {
+      @include selected;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    &:focus-visible {
+      @include focus-ring;
+    }
+  }
+
+  &__name {
+    font-size: $font-size-sm;
+    font-weight: $font-weight-medium;
+  }
+
+  &__meta {
+    font-size: $font-size-xs;
+    opacity: 0.8;
+  }
+}
